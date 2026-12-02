@@ -1,0 +1,225 @@
+--- isac_26.2/src/moloch/moloch.F90
++++ moloch360/src/moloch/moloch.F90
+@@ -680,7 +680,7 @@
+ !  Read parameters from namelist file
+ !--------------------------------------------------------------------------------------------------------
+ 
+-    open (iunit_inp, file='moloch.inp', status='old')
++    open (iunit_inp, file='moloch360.inp', status='old') ! moloch360: namelist model is in moloch360.inp
+     read (iunit_inp, model)
+     close (iunit_inp)
+ 
+--- isac_26.2/src/moloch/postmoloch.F90
++++ moloch360/src/moloch/postmoloch.F90
+@@ -66,6 +66,7 @@
+    integer :: njump, nlivz, cross_number, cross_interp_gauss
+    real :: zcbot, zctop        ! top and bottom zeta for cross-sections
+    logical :: ncrossec, output_format_ppf, output_format_grib2
++   logical :: output_format_zarr=.false. ! moloch360: fields written also as parts of a Zarr store
+    integer, dimension(ncrossy)  :: loncr
+    integer, dimension(ncrossx)  :: latcr
+    integer, dimension(80)       :: isflag
+@@ -93,6 +94,7 @@
+                       ccw1=(cpv-cw)/rv, ccw2=ylwv/tzer/rv-ccw1, cci1=(cpv-ci)/rv, cci2=yliv/tzer/rv-cci1
+ 
+    namelist/postp/ njump,zcbot,zctop,nlivz,ncrossec,output_format_ppf,output_format_grib2,              &
++                   output_format_zarr,                                                                  &
+                    plevo,zlev,                                                                          &
+                    loncr,latcr,                                                                         &
+                    lonini_cross,latini_cross,lonfin_cross,latfin_cross,npoint_cross,cross_interp_gauss, &
+@@ -2486,10 +2488,12 @@
+ !
+ ! endif ! output_format_ppf
+ 
+- if (output_format_grib2) then
++! moloch360: the fields on the horizontal grid go to the grib2 file (output_format_grib2)
++! and/or to the parts of a Zarr store (output_format_zarr); see write_zarr_part.F90
+ 
+-! Coding-writing output data in grib2 format
++ if (output_format_grib2.or.output_format_zarr) call set_output_switches (output_format_grib2, output_format_zarr)
+ 
++ if (output_format_grib2.or.output_format_zarr) &
+  call write_grib2_horizontal_grid (nlon,nlat,nlev,nlevg,nlev_snow_prod,     &
+       mhfr,idate0,iperiod,iperiod_accum,idatec,pdr,alont,alatt,fmask,       &
+       zph,zt,zu,zv,zq,zrh,zw,zthetae,zclwi,zpv,                             &
+@@ -2504,6 +2508,10 @@
+       snow_lev_depth_prod, snow_t_prod, snow_age_prod, snow_dens_prod,      &
+       snowfall_height, snowfall_height0, ps)
+ 
++ call set_output_switches (.true., .false.) ! static fields and cross-sections: grib2 only
++
++ if (output_format_grib2) then
++
+ ! For constant (static) field writing (fmask, orography)
+ 
+   if (iist2==1) then
+@@ -2597,6 +2605,19 @@
+ stop
+ end
+ !###############################################################################################################
++subroutine set_output_switches (lgrib, lzarr)
++
++! moloch360: sets what WRITE_GRIB2_DATA writes (module grib2_coding_data in write_grib2_data.F90)
++
++use grib2_coding_data, only : grib_file_on, zarr_parts_on
++implicit none
++logical :: lgrib, lzarr
++
++ grib_file_on = lgrib
++ zarr_parts_on = lzarr
++
++end subroutine set_output_switches
++!=======================================================================
+ subroutine rrec2 (kunit, nlon, nlat, vect)
+ 
+ implicit none
+--- isac_26.2/src/moloch/premoloch.F90
++++ moloch360/src/moloch/premoloch.F90
+@@ -273,10 +273,10 @@
+ 
+ ! Definition of (output) model grid parameters and other parameters
+ 
+- open (11, file='premoloch.inp', status='old')
++ open (11, file='moloch360.inp', status='old') ! moloch360: namelist param_premoloch is in moloch360.inp
+  read (11, param_premoloch)
+  close (11)
+- print *,'Parameters of pre-moloch (defined in premoloch.inp):'
++ print *,'Parameters of pre-moloch (defined in moloch360.inp):'
+  print param_premoloch
+ 
+ !--------------------------------------------------------------------------
+--- isac_26.2/src/common/convert_shf_to_grib2.F90
++++ moloch360/src/common/convert_shf_to_grib2.F90
+@@ -27,12 +27,6 @@
+ INTEGER, DIMENSION(12) ::IMON=(/31,28,31,30,31,30,31,31,30,31,30,31/)
+ REAL*4, DIMENSION(:), ALLOCATABLE :: VERT_COORD_PAR
+ 
+-! Complete pass and name of grib sample file
+-
+- OPEN (INPUT_UNIT, FILE="grib_sample.inp", STATUS="OLD")
+- READ (INPUT_UNIT, GRIB_SAMPLE)
+- CLOSE (INPUT_UNIT)
+-
+ ! Opening of input file
+ 
+  OPEN (INPUT_UNIT, FILE=INPUT_FILE, FORM="UNFORMATTED", STATUS="OLD")
+--- isac_26.2/src/common/write_grib2_data.F90
++++ moloch360/src/common/write_grib2_data.F90
+@@ -10,10 +10,19 @@
+ 
+ ! For writing GRIB file
+ 
+-  CHARACTER (LEN=200) :: GRIBSAMPLENAME
+-  NAMELIST /GRIB_SAMPLE/ GRIBSAMPLENAME
++! moloch360: name of the grib sample of the ecCodes installation (file samples/<name>.tmpl).
++! ecCodes knows where its samples are: no path and no grib_sample.inp file are needed
++! (the directory can be changed with the environment variable ECCODES_SAMPLES_PATH).
++
++  CHARACTER (LEN=200) :: GRIBSAMPLENAME = "regular_ll_sfc_grib2"
+   CHARACTER (LEN=50) :: OUTPUT_FILE_NAME
+ 
++! moloch360: output switches of WRITE_GRIB2_DATA, set by postmoloch
++! GRIB_FILE_ON: the grib2 file is written; ZARR_PARTS_ON: the fields on horizontal grid
++! are written also as parts of a Zarr store (write_zarr_part.F90)
++
++  LOGICAL :: GRIB_FILE_ON=.TRUE., ZARR_PARTS_ON=.FALSE.
++
+   INTEGER :: IGRIB_EDITION=2, ICENTRE_CODE=80, ICENTRE_SUBCODE=102, IBITNUM=16 ! CNR-ISAC codes
+ 
+ ! Definition of data type to pass data to the procedure of grib2 format coding
+@@ -63,18 +72,6 @@
+ 
+   TYPE (DATA_FOR_CODING), DIMENSION(NFIELD0) :: DATA
+ 
+-  CONTAINS
+-
+-  SUBROUTINE READ_GRIB_SAMPLE_NAME
+-
+-! Complete pass and name of grib sample file
+-
+-    OPEN (11, FILE="grib_sample.inp", STATUS="OLD")
+-    READ (11, GRIB_SAMPLE)
+-    CLOSE (11)
+-
+-  END SUBROUTINE READ_GRIB_SAMPLE_NAME
+-
+ END MODULE GRIB2_CODING_DATA
+ 
+ !------------------------------------------------------------------------------
+@@ -105,10 +102,6 @@
+ 
+  PI = ABS(ACOS(-1.))
+ 
+-! Complete pass and name of grib sample file
+-
+- CALL READ_GRIB_SAMPLE_NAME
+-
+  IF (NFIELD==0) THEN
+   PRINT *,'There are not defined fields for coding of GRIB format data in file ',TRIM(OUTPUT_FILE_NAME)
+   GOTO 105
+@@ -118,17 +111,10 @@
+ 
+ ! A new grib message is loaded from an existing sample
+ 
+- III=0
+- DO I=200,1,-1
+-   IF (GRIBSAMPLENAME(I:I).EQ.' ') III=I
+- ENDDO
+-
+- CALL GRIB_OPEN_FILE(IGRIBSAMPLE1, GRIBSAMPLENAME(1:III-1), 'r')
+-
+- CALL GRIB_NEW_FROM_FILE (IGRIBSAMPLE1, IGRIBSAMPLE, IERR)
++ CALL GRIB_NEW_FROM_SAMPLES (IGRIBSAMPLE, TRIM(GRIBSAMPLENAME), IERR)
+ 
+  IF (IERR/=0) THEN
+-   PRINT *,'Not found the sample of GRIB file: ',GRIBSAMPLENAME(1:III-1)
++   PRINT *,'Not found the sample of GRIB file: ',TRIM(GRIBSAMPLENAME)
+    PRINT *,'Procedure writing output file in GRIB format interrupts'
+    GOTO 105
+  ENDIF
+@@ -140,7 +126,8 @@
+    IF (OUTPUT_FILE_NAME(I:I).EQ.' ') III=I
+   ENDDO
+ 
+- CALL GRIB_OPEN_FILE (IGRIBOUT, OUTPUT_FILE_NAME(1:III-1), 'w')
++ IF (GRIB_FILE_ON) CALL GRIB_OPEN_FILE (IGRIBOUT, OUTPUT_FILE_NAME(1:III-1), 'w')
++ IF (ZARR_PARTS_ON) CALL ZARR_PART_OPEN (OUTPUT_FILE_NAME(1:III-1))
+ 
+ ! Set of header parameters in Sample Grib Message
+ 
+@@ -399,21 +386,29 @@
+    ENDDO
+    ENDDO
+    CALL GRIB_SET (IGRIBCLONE, 'values', VALUE)
++
++! moloch360: the same field as part of a Zarr store
++
++   IF (ZARR_PARTS_ON .AND. IND_TEMPLATE_GRID == 1) &
++ CALL ZARR_PART_FIELD (IGRIBCLONE, VALUE, NSIZE, DATA(IFIELD) % GRIB2_DESCRIPT(30) == 1, VALMISS)
++
+    DEALLOCATE(VALUE)
+ 
+ ! Write grib message
+ 
+-   CALL GRIB_WRITE (IGRIBCLONE, IGRIBOUT)
++   IF (GRIB_FILE_ON) CALL GRIB_WRITE (IGRIBCLONE, IGRIBOUT)
+    CALL GRIB_RELEASE (IGRIBCLONE)
+ 
+  ENDDO LOOP_FIELDS
+ 
+ ! Close output grib file
+ 
+- CALL FLUSH (IGRIBOUT)
+- CALL GRIB_CLOSE_FILE (IGRIBOUT)
+-
+- PRINT *,NFIELD,' 2D data fields are wtitten in GRIB2 format file ',OUTPUT_FILE_NAME
++ IF (GRIB_FILE_ON) THEN
++   CALL FLUSH (IGRIBOUT)
++   CALL GRIB_CLOSE_FILE (IGRIBOUT)
++   PRINT *,NFIELD,' 2D data fields are wtitten in GRIB2 format file ',OUTPUT_FILE_NAME
++ ENDIF
++ IF (ZARR_PARTS_ON) CALL ZARR_PART_CLOSE
+ 
+ ! Deallocate data fields
+ 
+File nuovo, non presente nei sorgenti ISAC: src/common/write_zarr_part.F90

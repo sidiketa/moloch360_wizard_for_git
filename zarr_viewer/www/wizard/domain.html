@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOLOCH domain wizard</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#ffffff;--ink:#1c2430;--muted:#5d6877;--line:#d9dee5;--accent:#1f5fa8;--warn:#b3541e}
+@media (prefers-color-scheme: dark){:root{--bg:#12161c;--panel:#1b212a;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2e3743;--accent:#6aa9ee;--warn:#e39a6a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:6px 16px;align-items:baseline;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+header h1 small{font-weight:400;color:var(--muted);font-size:12px}
+header .sub{color:var(--muted);font-size:13px;flex:1;min-width:240px}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;padding:16px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:16px}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-bottom:8px}
+.row.one{grid-template-columns:1fr}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+label.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);align-self:end;padding-bottom:6px}
+input,select,button,textarea{font:inherit;color:var(--ink)}
+input[type=number],input[type=text],input[type=password],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+input:disabled{opacity:.6}
+button{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+textarea{min-height:92px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+#mapwrap{position:relative}
+#map{display:block;width:100%;height:560px;border-radius:6px;border:1px solid var(--line);background:#eaf2f8;touch-action:none}
+#maptools{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+#maptools button{background:rgba(255,255,255,.93);color:#1c2430;border-color:#b9c0ca}
+#cursorbox{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.9);color:#1c2430;border-radius:4px;padding:1px 7px;font-size:12px;font-variant-numeric:tabular-nums}
+.hint{color:var(--muted);font-size:12px;margin:6px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media (max-width:1200px){.cols{grid-template-columns:1fr}}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-variant-numeric:tabular-nums}
+dl.kv dt{color:var(--muted)}dl.kv dd{margin:0;text-align:right;word-break:break-word}
+#cpubox{border:1px solid var(--accent);border-radius:6px;padding:8px 10px;margin-top:10px;font-size:13px;font-weight:600;white-space:pre-line;font-variant-numeric:tabular-nums}
+#warn,#impmsg{display:none;color:var(--warn);font-size:13px;white-space:pre-line;margin-top:10px}
+.card.wide{grid-column:1/-1;margin-bottom:0}
+.row.dirs{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 16px}
+.phdesc{color:var(--muted);font-size:12px;line-height:1.35;margin-top:3px}
+.phdesc.opt{padding-left:10px}
+.phitem label.chk2{padding-top:0}
+label.chk2{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);padding-top:16px}
+select:disabled{opacity:.6}
+.file{margin-bottom:12px}
+.file .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px;font-weight:600}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre}
+.note{color:var(--muted);font-size:12px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1><span data-t="title"></span> <small>v1.9</small></h1>
+  <div class="sub" data-t="sub"></div>
+  <select id="lang" aria-label="Langue" style="width:auto"><option value="fr">Français</option><option value="it">Italiano</option><option value="en">English</option></select>
+</header>
+<main>
+  <div>
+    <div class="card"><h2 data-t="s_dom"></h2>
+      <div class="row one"><label class="f"><span data-t="gridtype"></span><select id="gridtype"><option value="reg" data-t="g_reg"></option><option value="rot" data-t="g_rot"></option></select></label></div>
+      <div class="row"><label class="f"><span data-t="clon"></span><input id="clon" type="number" step="0.1"></label>
+                       <label class="f"><span data-t="clat"></span><input id="clat" type="number" step="0.1"></label></div>
+      <div class="row"><label class="f"><span data-t="wkm"></span><input id="wkm" type="number" step="10"></label>
+                       <label class="f"><span data-t="hkm"></span><input id="hkm" type="number" step="10"></label></div>
+    </div>
+    <div class="card"><h2 data-t="s_grid"></h2>
+      <div class="row one"><label class="f"><span data-t="resmode"></span><select id="resmode"><option value="dlat" data-t="rm_dlat"></option><option value="km" data-t="rm_km"></option></select></label></div>
+      <div class="row"><label class="f"><span data-t="dlat"></span><input id="dlat" type="number" step="0.001"></label>
+                       <label class="f"><span data-t="reskm"></span><input id="reskm" type="number" step="0.5" min="0.1"></label></div>
+      <div class="row"><label class="f"><span data-t="dlon"></span><input id="dlon" type="number" step="0.001" disabled></label><div></div></div>
+      <div class="row"><label class="f"><span data-t="nlon"></span><input id="nlon" type="number" step="1" min="4"></label>
+                       <label class="f"><span data-t="nlat"></span><input id="nlat" type="number" step="1" min="4"></label></div>
+      <div class="row"><label class="f"><span data-t="nlev"></span><input id="nlev" type="number" step="1" min="2"></label>
+                       <label class="f"><span data-t="nlevg"></span><input id="nlevg" type="number" step="1" min="1" max="13"></label></div>
+    </div>
+    <div class="card"><h2 data-t="s_cpu"></h2>
+      <div class="row"><label class="f"><span data-t="nodes"></span><input id="nodes" type="number" step="1" min="1"></label>
+                       <label class="f"><span data-t="cpn"></span><input id="cpn" type="number" step="1" min="1"></label></div>
+      <div class="row"><label class="f"><span data-t="tasks"></span><input id="tasks" type="number" step="1" min="1"></label>
+                       <div class="btns" style="align-items:end"><button id="allcores" type="button" data-t="allcores"></button></div></div>
+      <div class="row one"><label class="f"><span data-t="decomp"></span><select id="decomp"></select></label></div>
+      <div id="cpubox"></div>
+      <div class="row one"><label class="f"><span data-t="mode"></span><select id="mode"><option value="nearest" data-t="m_nearest"></option><option value="up" data-t="m_up"></option><option value="down" data-t="m_down"></option></select></label></div>
+      <div class="row"><label class="f"><span data-t="hrun"></span><input id="hrun" type="number" step="6" min="1"></label>
+                       <label class="f"><span data-t="partition"></span><input id="partition" type="text"></label></div>
+    </div>
+    <div class="card"><h2 data-t="s_imp"></h2>
+      <div class="row one"><label class="f"><span data-t="exist"></span><select id="domlist"></select></label></div>
+      <div class="btns" style="margin-top:8px"><button id="domload" type="button" data-t="load"></button></div>
+      <div id="impmsg"></div>
+    </div>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:0">
+      <div id="mapwrap"><canvas id="map"></canvas>
+        <div id="maptools"><button id="fit" type="button" data-t="fit"></button><button id="world" type="button" data-t="world"></button></div>
+        <div id="cursorbox"><span data-t="cursor"></span> <span id="cursor">–</span></div>
+      </div>
+      <p class="hint" data-t="hint"></p>
+    </div>
+    <div class="card" style="margin:16px 0 0"><h2 data-t="s_create"></h2>
+      <div class="row"><label class="f"><span data-t="domname"></span><input id="domname" type="text" maxlength="40"></label>
+                       <div class="btns" style="align-items:end"><button id="create" type="button" data-t="create"></button></div></div>
+      <p class="note" id="builddir"></p>
+      <p class="note" data-t="create_note"></p>
+      <pre id="createout" style="display:none;max-height:200px;overflow:auto"></pre>
+    </div>
+    <div class="cols">
+      <div class="card wide"><h2 data-t="s_phys"></h2>
+        <div class="row dirs" id="phys"></div>
+        <p class="note" data-t="phys_note"></p>
+        <div class="btns" style="margin-top:8px"><button id="phys_save" type="button" data-t="phys_save"></button><span class="note" id="phys_msg" style="margin:0"></span></div>
+      </div>
+      <div class="card wide"><h2 data-t="s_build"></h2>
+        <div class="row"><label class="f"><span data-t="buildsel"></span><select id="buildsel"></select></label>
+                         <div class="btns" style="align-items:end"><button id="build" type="button" data-t="build"></button>
+                           <label class="chk2" style="padding-top:0"><input id="force" type="checkbox"><span data-t="force"></span></label></div></div>
+        <p class="note" data-t="build_note"></p>
+        <pre id="buildout" style="display:none;max-height:260px;overflow:auto"></pre>
+        <div class="file"><div class="head"><span data-t="bcmd"></span><button id="copy_cmd" type="button" data-t="copy"></button></div><pre id="buildcmd" style="white-space:pre-wrap;word-break:break-all"></pre></div>
+      </div>
+      <div class="card"><h2 data-t="s_res"></h2>
+        <dl class="kv" id="result"></dl>
+        <div id="warn"></div>
+        <p class="note" data-t="est"></p>
+      </div>
+      <div class="card"><h2 data-t="s_files"></h2>
+        <div class="file"><div class="head"><span>config/premoloch.inp</span><span class="btns"><button id="save_pre" type="button" data-t="save"></button><button id="copy_pre" type="button" data-t="copy"></button></span></div><pre id="out_pre"></pre></div>
+        <div class="file"><div class="head"><span>config/dimensions.inc</span><span class="btns"><button id="save_dim" type="button" data-t="save"></button><button id="copy_dim" type="button" data-t="copy"></button></span></div><pre id="out_dim"></pre></div>
+        <div class="file"><div class="head"><span>scripts/moloch_job.sh</span><span class="btns"><button id="save_job" type="button" data-t="save"></button><button id="copy_job" type="button" data-t="copy"></button></span></div><pre id="out_job"></pre></div>
+        <p class="note" data-t="next"></p>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="common.js?v=2.0"></script>
+<script src="core.js?v=2.0"></script>
+<script src="app.js?v=2.2"></script>
+</body>
+</html>

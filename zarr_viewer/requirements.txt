@@ -1,0 +1,7 @@
+# Versions used with Python 3.6 (CentOS 7). Newer Python: numpy, xarray, zarr<3, numcodecs, netCDF4.
+numpy==1.19.5
+pandas==1.1.5
+xarray==0.16.2
+zarr==2.8.3
+numcodecs==0.9.1
+netCDF4==1.5.8

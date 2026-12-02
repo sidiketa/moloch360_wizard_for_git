@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# Copy of ALL sources in this local directory
+
+COM="cp -r ../ecrad_sources/drhook ."; echo $COM; $COM
+COM="cp -r ../ecrad_sources/driver ."; echo $COM; $COM
+COM="cp -r ../ecrad_sources/ifs ."; echo $COM; $COM
+COM="cp -r ../ecrad_sources/ifsaux ."; echo $COM; $COM
+COM="cp -r ../ecrad_sources/ifsrrtm ."; echo $COM; $COM
+COM="cp -r ../ecrad_sources/include ."; echo $COM; $COM
+COM="cp -r ../ecrad_sources/radiation ."; echo $COM; $COM
+COM="cp -r ../ecrad_sources/utilities ."; echo $COM; $COM
+
+### rm -r drhook driver ifs ifsaux ifsrrtm include radiation utilities

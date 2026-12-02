@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+geo/
+tamsat/
+backup/
+_test/
+serve.log
+slurm_*.out
+www/data/
+www/stores.json
+www/layers.json

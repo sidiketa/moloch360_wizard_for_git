@@ -1,0 +1,8 @@
+# make.inc per Intel ifort + OpenMPI (provato: ifort 19.0.3, OpenMPI 4.0.3)
+FC          = ifort
+FC_MPI      = mpif90
+FCFLAGS     = -O2 -g -ip -W0 -warn none -static-intel -Doper
+FCFLAGS_PRE = -assume byterecl
+FCFLAGS_MPI = -Dmpi -O2 -g -ip -W0 -warn none -static-intel -Doper
+LDLIBS_EXTRA = -lstdc++
+ECRAD_BUILD = ecrad_ifort

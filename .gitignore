@@ -1,0 +1,14 @@
+# local configuration, written by configure.sh / configure.py
+config/moloch360.conf
+config/moloch360.conf.old
+# everything that is built or produced
+build/
+domain/
+run/
+# compiler and Python leftovers
+*.o
+*.mod
+*.a
+*__genmod.f90
+__pycache__/
+*.pyc

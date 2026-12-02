@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOLOCH Zarr</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#ffffff;--ink:#1c2430;--muted:#5d6877;--line:#d9dee5;--accent:#1f5fa8}
+@media (prefers-color-scheme: dark){:root{--bg:#12161c;--panel:#1b212a;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2e3743;--accent:#6aa9ee}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+header .sub{color:var(--muted);font-size:13px;flex:1}
+.controls{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:end;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.controls .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);white-space:nowrap}
+select,button,input[type=range]{font:inherit;color:var(--ink)}
+select,button,summary{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button{cursor:pointer;min-width:34px}
+#var{max-width:300px}
+.timebox{flex:1;min-width:260px}
+.timebox .t{display:flex;gap:8px;align-items:center}
+.timebox input{flex:1}
+#timelabel{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.dd{position:relative;font-size:13px}
+details.dd summary{cursor:pointer;list-style:none;white-space:nowrap}
+details.dd summary::-webkit-details-marker{display:none}
+details.dd summary::after{content:" ▾";color:var(--muted)}
+details.dd .menu{position:absolute;z-index:20;top:calc(100% + 4px);right:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:210px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600}
+#mapwrap{position:relative}
+#map{display:block;width:100%;border-radius:4px;cursor:crosshair;touch-action:none;background:#fff}
+#zoomctl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px}
+#zoomctl button{background:rgba(255,255,255,.92);color:#1c2430;border:1px solid #b9c0ca;width:32px;height:32px;padding:0;font-size:17px;line-height:1}
+#zoomlabel{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.88);color:#1c2430;border-radius:4px;padding:1px 6px;font-size:12px;font-variant-numeric:tabular-nums}
+#cbar{display:block;width:100%;height:46px;margin-bottom:8px}
+#tip{position:absolute;display:none;pointer-events:none;z-index:5;background:rgba(20,26,34,.92);color:#fff;border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#tip b{display:block;font-size:15px}
+#tip span{display:block;color:#c9d2dd}
+#map.dragging{cursor:grabbing}
+.palbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;white-space:nowrap}
+.palbtn:hover{border-color:var(--line)}
+.palbtn.sel{border-color:var(--accent)}
+.sw{display:inline-block;width:120px;height:14px;border-radius:3px;border:1px solid var(--line);flex:none}
+#palsum{display:flex;align-items:center;gap:8px}
+#palsum .sw{width:70px}
+#paldd .menu{left:0;right:auto;min-width:330px}
+#title{font-size:15px;font-weight:600;margin-bottom:8px}
+#title span{color:var(--muted);font-weight:400}
+#note{color:#b3541e;font-size:13px;margin-bottom:6px;display:none}
+.side{display:flex;flex-direction:column;gap:16px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right}
+#series{width:100%;height:150px;display:block}
+#series text{fill:var(--muted);font-size:11px}
+#series .ax{stroke:var(--line)}
+#series .ln{fill:none;stroke:var(--accent);stroke-width:2}
+#series .pt{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+#series .cur{stroke:var(--muted);stroke-dasharray:3 3}
+#log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);max-height:170px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+#err{display:none;margin:16px;padding:12px;border:1px solid #c0392b;border-radius:8px;color:#c0392b;background:var(--panel)}
+.hint{color:var(--muted);font-size:12px;margin-top:6px}
+#ghost{position:absolute;display:none;pointer-events:none;z-index:4;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000, inset 0 0 0 1px #000}
+header a{color:var(--accent);font-size:13px;white-space:nowrap}
+body.embed header, body.embed .side, body.embed .hint{display:none}
+body.embed main{grid-template-columns:1fr;padding:8px;gap:8px}
+body.embed .controls{padding:8px;gap:6px 10px}
+body.embed #var{max-width:210px}
+</style>
+</head>
+<body>
+<header>
+  <h1>MOLOCH · Zarr <small style="font-weight:400;color:var(--muted);font-size:12px">v1.0</small></h1>
+  <div class="sub" id="sub"></div>
+  <a href="compare.html" data-t="compare"></a>
+  <select id="lang" aria-label="Langue"><option value="fr">Français</option><option value="it">Italiano</option><option value="en">English</option></select>
+</header>
+<div class="controls">
+  <label class="f"><span data-t="run"></span><select id="run"></select></label>
+  <label class="f"><span data-t="variable"></span><select id="var"></select></label>
+  <label class="f" id="levbox"><span id="levlabel"></span><select id="lev"></select></label>
+  <label class="f timebox"><span data-t="time"></span>
+    <div class="t"><button id="play" type="button">▶</button><input id="time" type="range" min="0" max="0" value="0" step="1"><span id="timelabel"></span></div>
+  </label>
+  <div class="f"><span data-t="palette"></span><select id="pal" hidden></select><details class="dd" id="paldd"><summary id="palsum"></summary><div class="menu" id="palmenu"></div></details></div>
+  <label class="f"><span data-t="windov"></span><select id="windov"></select></label>
+  <label class="f"><span data-t="windunit"></span><select id="wunit"><option value="ms">m/s</option><option value="kmh">km/h</option><option value="kt">kt</option></select></label>
+  <details class="dd"><summary data-t="layers"></summary><div class="menu" id="layers"></div></details>
+  <details class="dd"><summary data-t="options"></summary><div class="menu">
+    <label class="chk"><input id="fixed" type="checkbox" checked><span data-t="fixed"></span></label>
+    <label class="chk"><input id="rev" type="checkbox"><span data-t="reverse"></span></label>
+    <label class="chk"><input id="smooth" type="checkbox"><span data-t="smooth"></span></label>
+  </div></details>
+</div>
+<div id="err"></div>
+<main>
+  <section class="card">
+    <div id="title"></div>
+    <div id="note"></div>
+    <canvas id="cbar"></canvas>
+    <div id="mapwrap"><canvas id="map"></canvas><div id="ghost"></div><div id="tip"><b id="tipv"></b><span id="tipw"></span><span id="tipp"></span></div>
+      <div id="zoomctl"><button id="zin" type="button">+</button><button id="zout" type="button">−</button><button id="zreset" type="button">⟲</button></div>
+      <div id="zoomlabel">×1</div>
+    </div>
+    <div class="hint" data-t="hint"></div>
+  </section>
+  <aside class="side">
+    <div class="card"><h2 data-t="cursor"></h2>
+      <dl class="kv"><dt data-t="lat"></dt><dd id="clat">–</dd><dt data-t="lon"></dt><dd id="clon">–</dd><dt data-t="value"></dt><dd id="cval">–</dd><dt data-t="windat"></dt><dd id="cwind">–</dd></dl>
+    </div>
+    <div class="card"><h2 data-t="stats"></h2>
+      <dl class="kv"><dt data-t="min"></dt><dd id="smin">–</dd><dt data-t="mean"></dt><dd id="smean">–</dd><dt data-t="max"></dt><dd id="smax">–</dd></dl>
+    </div>
+    <div class="card"><h2 id="serieshead"></h2>
+      <svg id="series" viewBox="0 0 300 150"></svg>
+    </div>
+    <div class="card"><h2 data-t="zarr"></h2><div id="log"></div></div>
+  </aside>
+</main>
+<script>
+"use strict";
+/* ================================================================== textes */
+const T = {
+ fr:{run:"Prévision",variable:"Variable",time:"Échéance",palette:"Palette",windov:"Vent sur la carte",windunit:"Unité du vent",layers:"Couches",options:"Options",
+     fixed:"Échelle fixe sur la prévision (palettes continues)",reverse:"Inverser la palette continue",smooth:"Lisser les pixels",
+     cursor:"Sous le curseur",lat:"Latitude",lon:"Longitude",value:"Valeur",windat:"Vent",stats:"Carte affichée (domaine entier)",min:"Minimum",mean:"Moyenne",max:"Maximum",
+     series:"Évolution au point",seriesnone:"Évolution au point (cliquer sur la carte)",zarr:"Blocs Zarr lus",
+     compare:"Comparer deux cartes côte à côte",
+     hint:"Molette ou boutons : zoom · glisser : déplacer · double-clic : vue entière · clic : évolution au point.",
+     plev:"Niveau de pression",depth:"Profondeur du sol",init:"initialisée le",points:"points",vars:"variables",
+     g_rain:"Précipitations",g_wind:"Vent (vitesse et direction)",g_sfc:"Surface et un seul niveau",g_plev:"Niveaux de pression",g_soil:"Sol",
+     rain1:"Pluie de la dernière heure",rainwin:"Pluie cumulée sur",rainacc:"Pluie cumulée depuis le début",wind:"Vent à",windp:"Vent aux niveaux de pression",
+     incomplete:"Fenêtre incomplète : le cumul sur {n} h n'existe qu'à partir de l'échéance +{n} h.",
+     p_auto:"LaMMA (classes) / automatique",p_ltemp:"LaMMA température (continue)",p_lrain:"LaMMA précipitations (continue)",p_lpres:"LaMMA pression (continue)",
+     p_viridis:"Viridis",p_blue:"Bleus",p_warm:"Jaune-rouge",p_div:"Bleu-rouge (divergente)",p_land:"Relief",p_grey:"Gris",
+     w_none:"Aucun",w_arrows:"Flèches",w_barbs:"Barbules",
+     l_coast:"Côtes",l_border:"Frontières",l_admin1:"Régions et provinces",l_river:"Fleuves",l_lake:"Lacs",l_road:"Routes principales",l_city:"Villes",l_grid:"Grille lat-lon",
+     nostream:"Ce navigateur ne sait pas décompresser les blocs (DecompressionStream absent) : utiliser une version récente de Firefox, Chrome, Edge ou Safari."},
+ it:{run:"Previsione",variable:"Variabile",time:"Scadenza",palette:"Palette",windov:"Vento sulla mappa",windunit:"Unità del vento",layers:"Livelli",options:"Opzioni",
+     fixed:"Scala fissa sulla previsione (palette continue)",reverse:"Invertire la palette continua",smooth:"Sfumare i pixel",
+     cursor:"Sotto il cursore",lat:"Latitudine",lon:"Longitudine",value:"Valore",windat:"Vento",stats:"Mappa mostrata (dominio intero)",min:"Minimo",mean:"Media",max:"Massimo",
+     series:"Andamento nel punto",seriesnone:"Andamento nel punto (cliccare sulla mappa)",zarr:"Blocchi Zarr letti",
+     compare:"Confrontare due mappe affiancate",
+     hint:"Rotella o pulsanti: zoom · trascinare: spostare · doppio clic: vista intera · clic: andamento nel punto.",
+     plev:"Livello di pressione",depth:"Profondità nel suolo",init:"inizializzata il",points:"punti",vars:"variabili",
+     g_rain:"Precipitazioni",g_wind:"Vento (velocità e direzione)",g_sfc:"Superficie e livello singolo",g_plev:"Livelli di pressione",g_soil:"Suolo",
+     rain1:"Pioggia dell'ultima ora",rainwin:"Pioggia cumulata su",rainacc:"Pioggia cumulata dall'inizio",wind:"Vento a",windp:"Vento sui livelli di pressione",
+     incomplete:"Finestra incompleta: la cumulata su {n} h esiste solo dalla scadenza +{n} h.",
+     p_auto:"LaMMA (classi) / automatica",p_ltemp:"LaMMA temperatura (continua)",p_lrain:"LaMMA precipitazioni (continua)",p_lpres:"LaMMA pressione (continua)",
+     p_viridis:"Viridis",p_blue:"Blu",p_warm:"Giallo-rosso",p_div:"Blu-rosso (divergente)",p_land:"Rilievo",p_grey:"Grigi",
+     w_none:"Nessuno",w_arrows:"Frecce",w_barbs:"Barbe",
+     l_coast:"Coste",l_border:"Confini di stato",l_admin1:"Regioni e province",l_river:"Fiumi",l_lake:"Laghi",l_road:"Strade principali",l_city:"Città",l_grid:"Reticolo lat-lon",
+     nostream:"Questo browser non sa decomprimere i blocchi (manca DecompressionStream): usare una versione recente di Firefox, Chrome, Edge o Safari."},
+ en:{run:"Forecast",variable:"Variable",time:"Lead time",palette:"Palette",windov:"Wind on the map",windunit:"Wind unit",layers:"Layers",options:"Options",
+     fixed:"Fixed scale over the forecast (continuous palettes)",reverse:"Reverse the continuous palette",smooth:"Smooth pixels",
+     cursor:"Under the cursor",lat:"Latitude",lon:"Longitude",value:"Value",windat:"Wind",stats:"Displayed map (whole domain)",min:"Minimum",mean:"Mean",max:"Maximum",
+     series:"Evolution at the point",seriesnone:"Evolution at the point (click on the map)",zarr:"Zarr chunks read",
+     compare:"Compare two maps side by side",
+     hint:"Wheel or buttons: zoom · drag: pan · double click: full view · click: evolution at the point.",
+     plev:"Pressure level",depth:"Soil depth",init:"initialised on",points:"points",vars:"variables",
+     g_rain:"Precipitation",g_wind:"Wind (speed and direction)",g_sfc:"Surface and single level",g_plev:"Pressure levels",g_soil:"Soil",
+     rain1:"Rain in the last hour",rainwin:"Rain accumulated over",rainacc:"Rain accumulated since the start",wind:"Wind at",windp:"Wind on pressure levels",
+     incomplete:"Incomplete window: the {n} h accumulation only exists from lead time +{n} h.",
+     p_auto:"LaMMA (classes) / automatic",p_ltemp:"LaMMA temperature (continuous)",p_lrain:"LaMMA precipitation (continuous)",p_lpres:"LaMMA pressure (continuous)",
+     p_viridis:"Viridis",p_blue:"Blues",p_warm:"Yellow-red",p_div:"Blue-red (diverging)",p_land:"Terrain",p_grey:"Greys",
+     w_none:"None",w_arrows:"Arrows",w_barbs:"Barbs",
+     l_coast:"Coastlines",l_border:"Country borders",l_admin1:"Regions and provinces",l_river:"Rivers",l_lake:"Lakes",l_road:"Main roads",l_city:"Cities",l_grid:"Lat-lon grid",
+     nostream:"This browser cannot decompress the chunks (DecompressionStream missing): use a recent Firefox, Chrome, Edge or Safari."}
+};
+let L = "fr";
+function saved(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e){ return d; } }
+function save(k, v){ try { localStorage.setItem(k, v); } catch (e){} }
+{ const n = String(saved("lang", navigator.language || "fr")).slice(0, 2); if (T[n]) L = n; }
+const tr = k => T[L][k] || k;
+const $ = id => document.getElementById(id);
+
+/* ================================================================== lecture Zarr (version 2) */
+// Un archivio Zarr e' una cartella: .zmetadata descrive tutti gli array, ogni blocco e' un file
+// "nome/i.j.k" compresso. Qui si legge con fetch, senza librerie.
+const TYPES = {"<f4":Float32Array,"<f8":Float64Array,"<i4":Int32Array,"<i2":Int16Array,"<u1":Uint8Array,"|u1":Uint8Array,"<i8":BigInt64Array};
+class Store {
+  constructor(url, meta){ this.url = url; this.meta = meta; this.cache = new Map(); }
+  static async open(url){
+    const r = await fetch(url + "/.zmetadata");
+    if (!r.ok) throw new Error(url + "/.zmetadata : HTTP " + r.status);
+    return new Store(url, (await r.json()).metadata);
+  }
+  names(){ return Object.keys(this.meta).filter(k => k.endsWith("/.zarray")).map(k => k.slice(0, -8)); }
+  has(name){ return !!this.meta[name + "/.zarray"]; }
+  zarray(name){ return this.meta[name + "/.zarray"]; }
+  attrs(name){ return this.meta[name ? name + "/.zattrs" : ".zattrs"] || {}; }
+  dims(name){ return this.attrs(name)._ARRAY_DIMENSIONS || []; }
+  async chunk(name, idx){
+    const key = name + "/" + idx.join(".");
+    if (this.cache.has(key)) return this.cache.get(key);
+    const p = this._load(name, key);
+    this.cache.set(key, p);
+    p.catch(() => this.cache.delete(key));
+    return p;
+  }
+  async _load(name, key){
+    const za = this.zarray(name), t0 = performance.now();
+    const n = za.chunks.reduce((a, b) => a * b, 1);
+    const C = TYPES[za.dtype];
+    if (!C) throw new Error("dtype " + za.dtype + " ?");
+    const r = await fetch(this.url + "/" + key);
+    if (r.status === 404){                               // blocco assente = valore di riempimento
+      const a = new C(n); if (C === Float32Array || C === Float64Array) a.fill(NaN); return a;
+    }
+    if (!r.ok) throw new Error(key + " : HTTP " + r.status);
+    let buf = await r.arrayBuffer();
+    const nin = buf.byteLength, comp = za.compressor;
+    if (comp){
+      const fmt = comp.id === "zlib" ? "deflate" : comp.id === "gzip" ? "gzip" : null;
+      if (!fmt) throw new Error("compressor " + comp.id + " ?");
+      if (typeof DecompressionStream === "undefined") throw new Error(tr("nostream"));
+      buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream(fmt))).arrayBuffer();
+    }
+    let a = new C(buf);
+    if (C === BigInt64Array) a = Float64Array.from(a, Number);
+    logChunk(key, nin, buf.byteLength, performance.now() - t0);
+    return a;
+  }
+  async coord(name){                                     // array a una dimensione, intero
+    const za = this.zarray(name), out = [];
+    const nc = Math.ceil(za.shape[0] / za.chunks[0]);
+    for (let c = 0; c < nc; c++) out.push(...(await this.chunk(name, [c])));
+    return out.slice(0, za.shape[0]).map(Number);
+  }
+}
+const logLines = [];
+function logChunk(key, nin, nout, ms){
+  logLines.unshift(key + "  " + (nin / 1024).toFixed(0) + " → " + (nout / 1024).toFixed(0) + " kB  " + ms.toFixed(0) + " ms");
+  if (logLines.length > 40) logLines.pop();
+  $("log").textContent = logLines.join("\n");
+}
+
+/* ================================================================== palettes */
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const range = (a, b, s) => { const o = []; for (let x = a; x <= b + 1e-9; x += s) o.push(x); return o; };
+const C_RAIN = ["#a0ffff","#64ffff","#43c3ff","#419bff","#5a64ff","#414bff","#3cbc3d","#a5d71f","#ffe600","#ffc300","#ff7d00","#ff0000","#c80000","#d464c3","#b5199d","#840094","#b4b4b4","#8c8c8c","#5a5a5a","#323232","#a57823","#805200","#643200","#502300"];
+const C_T2M = ["#00007f","#0000c0","#1464d2","#2882f0","#50a5f5","#78b9fa","#96d2fa","#b4f0fa","#e6ffe6","#befab4","#00ce7b","#00aa00","#7bce00","#cee700","#ffff28","#ffce00","#ff9c00","#ff6300","#ff0000","#ce0000","#a00000","#830000","#680000","#ff82ff","#ff00ff","#9c009c","#b5b5b5","#838383","#59352d","#785046","#a0786d"];
+const C_T850 = ["#dadcff","#a08cff","#8070eb","#7060dc","#3b27b3","#1464d2","#2882f0","#50a5f5","#78b9fa","#96d2fa","#b4f0fa","#e6ffe6","#befab4","#00ce7b","#00aa00","#7bce00","#cee700","#fafa28","#ffce00","#ff9c00","#ff6300","#ff0000","#ce0000","#9d0000","#780000","#9c009c","#ff00ff","#ffaaff"];
+const C_PRES = ["#332d70","#373078","#3c3482","#463c94","#5448ac","#6254c4","#7060dc","#1e6eeb","#2882f0","#3c96f5","#50a5f5","#78b9fa","#96d2fa","#b4f0fa","#fffa64","#ffe600","#ffa000","#ff6000","#ff3200","#e11400","#c00000","#a50000"];
+const C_PW = ["#800000","#a50000","#c00000","#e11400","#ff3200","#ff7300","#ffa000","#ffc03c","#ffff96","#00ffc6","#00ffff","#00c6ff","#848cff","#6363ff","#0000ff","#0000b5","#840094","#b500ce","#ff00ff","#ffaaff","#ffe1ff"];
+// Palette a classi riprese dalle mappe dei modelli del Consorzio LaMMA. thr = soglie nelle unita' indicate,
+// col = un colore per classe (una in piu' delle soglie; null = trasparente), raw = da unita' della soglia a unita' dell'archivio.
+const LAMMA = {
+  rain :{thr:[0.4,0.6,1,3,5,7,10,15,20,25,30,40,50,60,70,80,100,125,150,175,200,250,300,350], col:[null].concat(C_RAIN), raw:x => x},        // mm
+  t2m  :{thr:range(-14, 44, 2), col:C_T2M, raw:x => x + 273.15},                                                                           // gradi C
+  t850 :{thr:range(-20, 32, 2), col:C_T850, raw:x => x + 273.15},                                                                          // gradi C
+  pres :{thr:range(960, 1040, 4), col:C_PRES, raw:x => x * 100},                                                                           // hPa
+  cloud:{thr:range(20, 90, 10), col:[null,"#dcdcdc","#cdcdcd","#bebebe","#afafaf","#a5a5a5","#969696","#8c8c8c","#737373"], raw:x => x},   // %
+  rh   :{thr:[20,40,60,80,99], col:["#ff0000","#ffff00","#00ff00","#00ffff","#0078dc","#ff00ff"], raw:x => x},                             // %
+  pw   :{thr:range(6, 44, 2), col:C_PW, raw:x => x},                                                                                       // mm
+  wind :{thr:[2,5,11,19,30,39,50,61,74,87,102,117], col:["#ffffff","#f0ffff","#a9dce7","#50a5f5","#00d278","#00a000","#e11400","#a50000","#ff00ff","#ffaaff","#ff9600","#f96401","#aaaaaa"], raw:x => x / 3.6}   // km/h, scala Beaufort
+};
+for (const k in LAMMA){ const p = LAMMA[k]; p.thrRaw = p.thr.map(p.raw); p.rgb = p.col.map(c => c ? hex(c) : null); }
+const RAMPS = {
+  ltemp:C_T2M, lrain:["#ffffff"].concat(C_RAIN.slice(0, 16)), lpres:C_PRES,
+  viridis:["#440154","#3b528b","#21918c","#5ec962","#fde725"],
+  blue:["#f7fbff","#c6dbef","#6baed6","#2171b5","#08306b"],
+  warm:["#ffffcc","#fed976","#fd8d3c","#e31a1c","#800026"],
+  div :["#2166ac","#92c5de","#f0f0f0","#f4a582","#b2182b"],
+  land:["#f7fcf5","#b5dba0","#6fae5b","#a8834a","#5a3a1a"],
+  grey:["#ffffff","#bdbdbd","#636363","#1a1a1a"]
+};
+function lut(name, rev){
+  const s = RAMPS[name].map(hex), out = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++){
+    const q = rev ? 255 - i : i;
+    const x = q / 255 * (s.length - 1), k = Math.min(s.length - 2, Math.floor(x)), f = x - k;
+    for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.round(s[k][c] + (s[k + 1][c] - s[k][c]) * f);
+  }
+  return out;
+}
+const DIV = /^(u|v|wz|10u|10v|100u|100v|[uv]\d+m|ashfl_s|alhfl_s|ishf|lhtfl|nlwrs|evap)$/;
+const BLUE = /^(2sh|qv|soilw|watr|sdwe|hcc|lcc|mcc|clct|2r|tqv)$/;
+const WARM = /^(2t|2d|t|t_g|st|dswrf|nswrs)$/;
+const WINDC = /^(u|v|10u|10v|100u|100v|[uv]\d+m)$/;
+function defaultRamp(e){
+  const v = e.id;
+  if (e.kind === "wind") return "viridis";
+  if (e.kind === "rain") return "lrain";
+  return DIV.test(v) ? "div" : BLUE.test(v) ? "blue" : WARM.test(v) ? "warm" : /^(mterh|gh)$/.test(v) ? "land" : "viridis";
+}
+function lammaFor(e){
+  const v = e.id;
+  if (e.kind === "wind") return LAMMA.wind;
+  if (e.kind === "rain" || v === "tp" || v === "tp_acc" || /^rfe/.test(v)) return LAMMA.rain;
+  if (/^(2t|2d|t_g|st)$/.test(v)) return LAMMA.t2m;
+  if (v === "t") return LAMMA.t850;
+  if (v === "pmsl") return LAMMA.pres;
+  if (/^(clct|lcc|mcc|hcc)$/.test(v)) return LAMMA.cloud;
+  if (v === "2r") return LAMMA.rh;
+  if (v === "tqv") return LAMMA.pw;
+  return null;
+}
+// unita' mostrate: kelvin -> gradi Celsius, pascal -> ettopascal, vento nell'unita' scelta
+const WUNIT = {ms:{k:1, u:"m/s"}, kmh:{k:3.6, u:"km/h"}, kt:{k:1.943844, u:"kt"}};
+function unit(e, u){
+  const v = e.id;
+  if (e.kind === "wind" || WINDC.test(v)){ const w = WUNIT[$("wunit").value]; return {f:x => x * w.k, u:w.u}; }
+  if (u === "K" && v !== "vtmp") return {f:x => x - 273.15, u:"°C"};
+  if (u === "Pa" && (v === "pmsl" || v === "sp")) return {f:x => x / 100, u:"hPa"};
+  if (e.kind === "rain" || /^(tp|tp_acc|evap|tqv|rfe|rfe_acc)$/.test(v)) return {f:x => x, u:"mm"};
+  return {f:x => x, u:(u || "").replace("m s**-1", "m/s").replace(/\*\*/g, "^")};
+}
+function fmt(x){
+  if (!isFinite(x)) return "–";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1000) return x.toFixed(0);
+  if (a >= 100) return x.toFixed(1);
+  if (a >= 1) return x.toFixed(2);
+  if (a >= 0.001) return x.toPrecision(3);
+  return x.toExponential(2);
+}
+function tick(x){ return Math.abs(x) >= 100 ? String(Math.round(x)) : String(parseFloat(x.toPrecision(3))); }
+
+/* ================================================================== état */
+const S = {store:null, lon:[], lat:[], hours:[], dt:1, levels:{}, entries:[], entry:null, field:null, wind:null, conv:null, pal:null, il:0,
+           pt:null, layers:null, token:0, timer:null, view:null, viewOf:"", derived:new Map(), raf:0};
+const img = document.createElement("canvas");
+/* ================================================================== mode comparaison (compare.html)
+   Dans compare.html la page est chargee deux fois, dans deux cadres. Chaque action de l'utilisateur
+   (grandeur, echeance, zoom, palette, curseur...) est envoyee a la page parente, qui la passe a l'autre cadre. */
+const Q = new URLSearchParams(location.search), EMBED = Q.get("embed") === "1";
+if (EMBED) document.body.classList.add("embed");
+let REMOTE = false;                                       // vrai pendant qu'on applique une action venue de l'autre cadre
+function emit(type, data){ if (EMBED && !REMOTE && window.parent !== window) try { window.parent.postMessage({zv:1, type:type, data:data}, location.origin); } catch (e){} }
+function validMs(it){ return initDate().getTime() + S.hours[it] * 3600e3; }
+const ALIAS = {tp24:"rfe", rfe:"tp24", tp_acc:"rfe_acc", rfe_acc:"tp_acc"};     // modele <-> pluie observee par jour
+function remoteCursor(c){
+  const g = $("ghost"), tip = $("tip");
+  if (!c || !S.field || !S.view){ g.style.display = "none"; tip.style.display = "none"; return; }
+  const V = S.view, r = mapEl.getBoundingClientRect(), f = full();
+  const x = (c.lon - V.w) / (V.e - V.w) * r.width, y = (V.n - c.lat) / (V.n - V.s) * r.height;
+  const i = Math.round((c.lon - S.lon[0]) / f.dx), j = Math.round((c.lat - S.lat[0]) / f.dy);
+  if (x < 0 || y < 0 || x > r.width || y > r.height || i < 0 || j < 0 || i >= S.lon.length || j >= S.lat.length){ g.style.display = "none"; tip.style.display = "none"; return; }
+  g.style.display = "block"; g.style.left = x + "px"; g.style.top = y + "px";
+  $("tipv").textContent = fmt(S.conv.f(S.field[j * S.lon.length + i])) + " " + S.conv.u;
+  $("tipw").textContent = ""; $("tipp").textContent = S.lat[j].toFixed(2) + "°N  " + S.lon[i].toFixed(2) + "°E";
+  tip.style.display = "block";
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = (x + 16 + tw > r.width ? x - 12 - tw : x + 16) + "px";
+  tip.style.top = (y + 16 + th > r.height ? y - 8 - th : y + 16) + "px";
+}
+function applyRemote(m){
+  if (!S.store) return;
+  const d = m.data;
+  REMOTE = true;
+  try {
+    if (m.type === "cursor") remoteCursor(d);
+    else if (m.type === "view"){ S.view = {w:d.w, e:d.e, s:d.s, n:d.n}; clampView(); schedule(); }
+    else if (m.type === "time"){
+      let k = -1; for (let it = 0; it < S.hours.length; it++) if (validMs(it) === d.t) k = it;
+      if (k >= 0 && k !== +$("time").value){ $("time").value = k; update(); }
+    }
+    else if (m.type === "var"){
+      const has = id => S.entries.some(e => e.id === id);
+      const id = has(d.id) ? d.id : has(ALIAS[d.id]) ? ALIAS[d.id] : null;
+      if (id && id !== $("var").value){ $("var").value = id; $("var").dispatchEvent(new Event("change")); }
+    }
+    else if (m.type === "opt"){
+      if (d.id === "lang"){ $("lang").value = d.v; $("lang").dispatchEvent(new Event("change")); }
+      else if (d.id === "layer"){ const i = $("layers").querySelector('input[data-k="' + d.k + '"]'); if (i && i.checked !== d.v){ i.checked = d.v; schedule(); } }
+      else {
+        const el = $(d.id); if (!el) return;
+        if (el.type === "checkbox"){ if (el.checked === d.v) return; el.checked = d.v; }
+        else { if (el.value === String(d.v) || ![].some.call(el.options, o => o.value === String(d.v))) return; el.value = d.v; }
+        el.dispatchEvent(new Event("change"));
+      }
+    }
+  } catch (err){ showError(err); }
+  REMOTE = false;
+}
+window.addEventListener("message", ev => { if (ev.origin === location.origin && ev.data && ev.data.zv === 2) applyRemote(ev.data); });
+const LAYERS = [["lake",1],["river",1],["road",0],["admin1",1],["border",1],["coast",1],["city",1],["grid",0]];
+
+function showError(e){ const b = $("err"); b.style.display = "block"; b.textContent = String(e && e.message || e); console.error(e); }
+function fillSelect(id, items){
+  const sel = $(id), keep = sel.value; sel.innerHTML = "";
+  for (const [v, t] of items){ const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
+  if (items.some(i => i[0] === keep)) sel.value = keep;
+}
+function applyTexts(){
+  document.documentElement.lang = L; $("lang").value = L;
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = tr(el.dataset.t); });
+  fillSelect("pal", ["auto","ltemp","lrain","lpres","viridis","blue","warm","div","land","grey"].map(k => [k, tr("p_" + k)]));
+  fillSelect("windov", ["none","arrows","barbs"].map(k => [k, tr("w_" + k)]));
+  buildPalMenu();
+  const box = $("layers"), state = {};
+  box.querySelectorAll("input").forEach(i => { state[i.dataset.k] = i.checked; });
+  box.innerHTML = "";
+  for (const [k, on] of LAYERS){
+    const lab = document.createElement("label"), inp = document.createElement("input"), sp = document.createElement("span");
+    lab.className = "chk"; inp.type = "checkbox"; inp.dataset.k = k;
+    inp.checked = (k in state) ? state[k] : saved("layer_" + k, on ? "1" : "0") === "1";
+    inp.addEventListener("change", () => { save("layer_" + k, inp.checked ? "1" : "0"); emit("opt", {id:"layer", k:k, v:inp.checked}); schedule(); });
+    sp.textContent = tr("l_" + k); lab.appendChild(inp); lab.appendChild(sp); box.appendChild(lab);
+  }
+}
+// Anteprima di una palette come sfumatura CSS: continua per le rampe, a blocchi per le classi
+function swatchCSS(key){
+  const e = S.entries.length ? entry() : null, lam = key === "auto" && e ? lammaFor(e) : null;
+  if (lam){
+    const n = lam.col.length, parts = [];
+    lam.col.forEach((c, i) => { const col = c || "#ffffff"; parts.push(col + " " + (100 * i / n).toFixed(2) + "%", col + " " + (100 * (i + 1) / n).toFixed(2) + "%"); });
+    return "linear-gradient(to right," + parts.join(",") + ")";
+  }
+  const name = key === "auto" ? (e ? defaultRamp(e) : "viridis") : key;
+  return "linear-gradient(to right," + RAMPS[name].join(",") + ")";
+}
+function buildPalMenu(){
+  const cur = $("pal").value, menu = $("palmenu"), sum = $("palsum");
+  menu.innerHTML = ""; sum.innerHTML = "";
+  for (const o of $("pal").options){
+    const b = document.createElement("button"), sw = document.createElement("span"), tx = document.createElement("span");
+    b.type = "button"; b.className = "palbtn" + (o.value === cur ? " sel" : "");
+    sw.className = "sw"; sw.style.background = swatchCSS(o.value); tx.textContent = o.textContent;
+    b.appendChild(sw); b.appendChild(tx);
+    b.addEventListener("click", () => { $("pal").value = o.value; $("paldd").open = false; emit("opt", {id:"pal", v:o.value}); update(); });
+    menu.appendChild(b);
+    if (o.value === cur){ const s2 = sw.cloneNode(), t2 = document.createElement("span"); t2.textContent = o.textContent; sum.appendChild(s2); sum.appendChild(t2); }
+  }
+}
+function layerOn(k){ const i = $("layers").querySelector('input[data-k="' + k + '"]'); return !!(i && i.checked); }
+
+/* ================================================================== variables */
+// Oltre agli array dell'archivio, la pagina propone grandezze calcolate nel browser:
+// velocita' del vento da u e v, pioggia cumulata su una finestra mobile dalla pioggia oraria.
+function buildEntries(){
+  const st = S.store, out = [], last = S.hours[S.hours.length - 1] - S.hours[0];
+  const maps = st.names().filter(n => { const d = st.dims(n); return d.length >= 3 && d[d.length - 1] === "lon" && d[d.length - 2] === "lat"; }).sort();
+  if (st.has("tp")){
+    out.push({id:"tp", kind:"zarr", lev:null, group:"g_rain", label:tr("rain1")});
+    for (const n of [3, 6, 12, 24]) if (n <= last && n % S.dt === 0) out.push({id:"tp" + n, kind:"rain", n:n, lev:null, group:"g_rain", label:tr("rainwin") + " " + n + " h"});
+    if (st.has("tp_acc")) out.push({id:"tp_acc", kind:"zarr", lev:null, group:"g_rain", label:tr("rainacc")});
+  }
+  for (const [id, u, v, h] of [["wind10","10u","10v","10 m"],["wind50","u50m","v50m","50 m"],["wind80","u80m","v80m","80 m"],["wind100","100u","100v","100 m"],["wind500","u500m","v500m","500 m"]])
+    if (st.has(u) && st.has(v)) out.push({id:id, kind:"wind", u:u, v:v, lev:null, group:"g_wind", label:tr("wind") + " " + h});
+  if (st.has("u") && st.has("v") && st.dims("u").length === 4) out.push({id:"windp", kind:"wind", u:"u", v:"v", lev:st.dims("u")[1], group:"g_wind", label:tr("windp")});
+  for (const n of maps){
+    if (n === "tp" || n === "tp_acc") continue;
+    const d = st.dims(n), a = st.attrs(n), lev = d.length === 4 ? d[1] : null;
+    out.push({id:n, kind:"zarr", lev:lev, group:/^rfe/.test(n) ? "g_rain" : lev === "plev" ? "g_plev" : lev === "depth" ? "g_soil" : "g_sfc", label:n + " — " + (a.long_name || "")});
+  }
+  S.entries = out;
+  const sel = $("var"), keep = sel.value; sel.innerHTML = "";
+  for (const g of ["g_rain","g_wind","g_sfc","g_plev","g_soil"]){
+    const items = out.filter(e => e.group === g); if (!items.length) continue;
+    const og = document.createElement("optgroup"); og.label = tr(g);
+    for (const e of items){ const o = document.createElement("option"); o.value = e.id; o.textContent = e.label; og.appendChild(o); }
+    sel.appendChild(og);
+  }
+  sel.value = out.some(e => e.id === keep) ? keep : out.some(e => e.id === "2t") ? "2t" : out[0].id;
+}
+function entry(){ return S.entries.find(e => e.id === $("var").value) || S.entries[0]; }
+function levText(d, x){ return d === "plev" ? Math.round(x) + " hPa" : (+x.toFixed(2)) + " m"; }
+function setLevels(){
+  const d = entry().lev, sel = $("lev"), keep = sel.value;
+  $("levbox").style.display = d ? "" : "none";
+  sel.innerHTML = "";
+  if (!d) return;
+  $("levlabel").textContent = tr(d);
+  S.levels[d].forEach((x, i) => { const o = document.createElement("option"); o.value = i; o.textContent = levText(d, x); sel.appendChild(o); });
+  if (sel.dataset.dim === d && keep !== "" && +keep < S.levels[d].length) sel.value = keep;
+  else if (d === "plev"){ const i = S.levels[d].indexOf(850); sel.value = i >= 0 ? i : 0; }
+  sel.dataset.dim = d;
+}
+function cidx(name, it, il){ return S.store.dims(name).length === 4 ? [it, il, 0, 0] : [it, 0, 0]; }
+
+// Campo da mostrare per una grandezza, una scadenza e un livello: {a, u, v, incomplete}
+async function loadField(e, it, il){
+  const st = S.store;
+  if (e.kind === "zarr") return {a:await st.chunk(e.id, cidx(e.id, it, il))};
+  const key = st.url + "|" + e.id + "|" + it + "|" + il;
+  if (S.derived.has(key)) return S.derived.get(key);
+  let f;
+  if (e.kind === "wind"){
+    const uv = await Promise.all([st.chunk(e.u, cidx(e.u, it, il)), st.chunk(e.v, cidx(e.v, it, il))]);
+    const u = uv[0], v = uv[1], a = new Float32Array(u.length);
+    for (let i = 0; i < a.length; i++) a[i] = Math.sqrt(u[i] * u[i] + v[i] * v[i]);
+    f = {a:a, u:u, v:v};
+  } else {                                               // pioggia su finestra mobile: somma dei blocchi orari
+    const steps = Math.round(e.n / S.dt), n = S.lon.length * S.lat.length, a = new Float32Array(n);
+    if (S.hours[it] - S.hours[0] < e.n){ a.fill(NaN); f = {a:a, incomplete:true}; }
+    else {
+      const jobs = [];
+      for (let k = 0; k < steps; k++) jobs.push(st.chunk("tp", cidx("tp", it - k, 0)));
+      const parts = await Promise.all(jobs);
+      for (const p of parts) for (let i = 0; i < n; i++){ const x = p[i]; if (x === x) a[i] += x; }
+      f = {a:a};
+    }
+  }
+  S.derived.set(key, f);
+  if (S.derived.size > 80) S.derived.delete(S.derived.keys().next().value);
+  return f;
+}
+// Vento da disegnare sopra la mappa: quello della grandezza, o quello dello stesso livello di pressione, o a 10 m
+async function overlayWind(e, it, il, f){
+  if (f.u) return {u:f.u, v:f.v};
+  if ($("windov").value === "none") return null;
+  const st = S.store;
+  let u = "10u", v = "10v";
+  if (e.lev === "plev" && st.has("u") && st.has("v")){ u = "u"; v = "v"; }
+  if (!st.has(u) || !st.has(v)) return null;
+  const uv = await Promise.all([st.chunk(u, cidx(u, it, il)), st.chunk(v, cidx(v, it, il))]);
+  return {u:uv[0], v:uv[1]};
+}
+
+/* ================================================================== ouverture d'une prévision */
+async function openRun(path){
+  S.store = await Store.open(path);
+  const st = S.store;
+  const c = await Promise.all([st.coord("lon"), st.coord("lat"), st.coord("time")]);
+  S.lon = c[0]; S.lat = c[1]; S.hours = c[2];
+  S.dt = S.hours.length > 1 ? S.hours[1] - S.hours[0] : 1;
+  S.levels = {};
+  for (const d of ["plev", "depth"]) if (st.has(d)) S.levels[d] = await st.coord(d);
+  buildEntries();
+  $("time").max = S.hours.length - 1;
+  if (+$("time").value > S.hours.length - 1) $("time").value = 0;
+  img.width = S.lon.length; img.height = S.lat.length;
+  S.pt = null; S.derived.clear();
+  if (!S.view || S.viewOf !== path){ const g = full(); S.view = {w:g.w, e:g.e, s:g.s, n:g.n}; S.viewOf = path; }
+  const at = st.attrs("");
+  $("sub").textContent = (at.model || "MOLOCH") + " · " + tr("init") + " " + initDate().toISOString().slice(0, 16).replace("T", " ") + " UTC · " +
+    S.lon.length + " × " + S.lat.length + " " + tr("points") + " · " + S.entries.length + " " + tr("vars");
+  setLevels();
+  await update();
+}
+function initDate(){
+  const s = String(S.store.attrs("").init || "1970010100");
+  return new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10)));
+}
+
+/* ================================================================== mise à jour de la carte */
+async function update(){
+  const my = ++S.token, e = entry(), it = +$("time").value, il = e.lev ? +$("lev").value : 0, st = S.store;
+  try {
+    const f = await loadField(e, it, il);
+    const w = await overlayWind(e, it, il, f);
+    if (my !== S.token) return;
+    const at = e.kind === "zarr" ? st.attrs(e.id) : {};
+    S.entry = e; S.field = f.a; S.wind = w; S.conv = unit(e, at.units); S.il = il;
+    const a = f.a, cf = S.conv.f;
+    let lo = Infinity, hi = -Infinity, sum = 0, n = 0;
+    for (let i = 0; i < a.length; i++){ const x = a[i]; if (x === x){ if (x < lo) lo = x; if (x > hi) hi = x; sum += x; n++; } }
+    $("smin").textContent = n ? fmt(cf(lo)) + " " + S.conv.u : "–"; $("smax").textContent = n ? fmt(cf(hi)) + " " + S.conv.u : "–";
+    $("smean").textContent = n ? fmt(cf(sum / n)) + " " + S.conv.u : "–";
+    $("note").style.display = f.incomplete ? "block" : "none";
+    if (f.incomplete) $("note").textContent = tr("incomplete").replace(/\{n\}/g, e.n);
+    S.pal = choosePalette(e, at, lo, hi, n);
+    paint(); labels(it); drawBar(); buildPalMenu(); schedule();
+    if (S.pt) series();
+    if (it + 1 < S.hours.length) loadField(e, it + 1, il).catch(() => {});      // scadenza successiva in anticipo
+  } catch (err){ showError(err); }
+}
+function choosePalette(e, at, lo, hi, n){
+  const sel = $("pal").value, lam = lammaFor(e);
+  if (sel === "auto" && lam) return {type:"class", thr:lam.thrRaw, rgb:lam.rgb};
+  const name = sel === "auto" ? defaultRamp(e) : sel;
+  if (!n){ lo = 0; hi = 1; }
+  if ($("fixed").checked){
+    if (at.range_min && isFinite(at.range_min[S.il])){ lo = at.range_min[S.il]; hi = at.range_max[S.il]; }
+    else if (e.kind === "wind"){                         // stima dagli estremi di u e v
+      const au = S.store.attrs(e.u), av = S.store.attrs(e.v);
+      if (au.range_min && av.range_min){
+        const m = k => Math.max(Math.abs(k.range_min[S.il]), Math.abs(k.range_max[S.il]));
+        hi = 1.15 * Math.max(m(au), m(av));
+      }
+    }
+  }
+  if (e.kind === "wind" || e.kind === "rain") lo = 0;
+  if (name === "div" && lo < 0 && hi > 0){ const m = Math.max(-lo, hi); lo = -m; hi = m; }
+  if (!(hi > lo)) hi = lo + 1;
+  return {type:"cont", lo:lo, hi:hi, lut:lut(name, $("rev").checked)};
+}
+function paint(){
+  const nx = S.lon.length, ny = S.lat.length, a = S.field, p = S.pal, ctx = img.getContext("2d");
+  const im = ctx.createImageData(nx, ny), d = im.data;
+  if (p.type === "cont"){
+    const t = p.lut, k = 255 / (p.hi - p.lo), lo = p.lo;
+    for (let j = 0; j < ny; j++){
+      const row = (ny - 1 - j) * nx * 4;                   // riga 0 dell'array = sud = fondo dell'immagine
+      for (let i = 0; i < nx; i++){
+        const x = a[j * nx + i], q = row + i * 4;
+        if (x !== x) continue;
+        let c = Math.round((x - lo) * k); c = c < 0 ? 0 : c > 255 ? 255 : c;
+        d[q] = t[c * 3]; d[q + 1] = t[c * 3 + 1]; d[q + 2] = t[c * 3 + 2]; d[q + 3] = 255;
+      }
+    }
+  } else {
+    const thr = p.thr, rgb = p.rgb, nt = thr.length;
+    for (let j = 0; j < ny; j++){
+      const row = (ny - 1 - j) * nx * 4;
+      for (let i = 0; i < nx; i++){
+        const x = a[j * nx + i];
+        if (x !== x) continue;
+        let k = 0; while (k < nt && x >= thr[k]) k++;
+        const c = rgb[k]; if (!c) continue;
+        const q = row + i * 4; d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; d[q + 3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(im, 0, 0);
+}
+
+/* ================================================================== géométrie, zoom */
+function full(){
+  const nx = S.lon.length, ny = S.lat.length;
+  const dx = (S.lon[nx - 1] - S.lon[0]) / (nx - 1), dy = (S.lat[ny - 1] - S.lat[0]) / (ny - 1);
+  return {w:S.lon[0] - dx / 2, e:S.lon[nx - 1] + dx / 2, s:S.lat[0] - dy / 2, n:S.lat[ny - 1] + dy / 2, dx:dx, dy:dy};
+}
+function clampView(){
+  // la vista e' libera, come nel wizard dei domini: ci si puo' spostare su tutto il globo; il centro resta
+  // tra -180 e 180 gradi di longitudine e tra -85 e 85 di latitudine
+  const V = S.view, sx = V.e - V.w, sy = V.n - V.s;
+  const cx = Math.min(180, Math.max(-180, (V.w + V.e) / 2)), cy = Math.min(85, Math.max(-85, (V.s + V.n) / 2));
+  V.w = cx - sx / 2; V.e = cx + sx / 2; V.s = cy - sy / 2; V.n = cy + sy / 2;
+}
+function zoomAt(lon, lat, factor){
+  const g = full(), V = S.view, sx = V.e - V.w, sy = V.n - V.s, gx = g.e - g.w;
+  const zmax = 40, zmin = Math.min(0.6, gx / 300);        // ingrandimento massimo; indietro fino a vedere 300 gradi di longitudine
+  let k = factor;
+  if (sx * k > gx / zmin) k = gx / zmin / sx;
+  if (sx * k < gx / zmax) k = gx / zmax / sx;
+  V.w = lon - (lon - V.w) * k; V.e = V.w + sx * k;
+  V.s = lat - (lat - V.s) * k; V.n = V.s + sy * k;
+  clampView(); emit("view", S.view); schedule();
+}
+function zoomLevel(){ const g = full(); return (g.e - g.w) / (S.view.e - S.view.w); }
+function schedule(){ if (!S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; try { drawMap(); } catch (err){ showError(err); } }); }
+
+/* ================================================================== dessin de la carte */
+function drawMap(){
+  if (!S.field || !S.view) return;
+  const cv = $("map"), g = full(), V = S.view, dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, midlat = (g.s + g.n) / 2 * Math.PI / 180;
+  const H = Math.round(W * (g.n - g.s) / ((g.e - g.w) * Math.cos(midlat)));
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // fuori dal dominio lo sfondo e le linee sono quelli del wizard dei domini; il rettangolo dei dati resta bianco
+  ctx.fillStyle = "#eaf2f8"; ctx.fillRect(0, 0, W, H);
+  const X = lon => (lon - V.w) / (V.e - V.w) * W, Y = lat => (V.n - lat) / (V.n - V.s) * H;
+  ctx.imageSmoothingEnabled = $("smooth").checked;
+  const dx = X(g.w), dy = Y(g.n), dw = X(g.e) - X(g.w), dh = Y(g.s) - Y(g.n);         // rettangolo dei dati sullo schermo
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(dx, dy, dw, dh);
+  ctx.drawImage(img, dx, dy, dw, dh);
+  const Ld = S.layers || S.world, z = zoomLevel();
+  const stroke = (lines, color, width, dash) => {
+    if (!lines || !lines.length) return;
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.beginPath();
+    for (const ln of lines){
+      let wmin = 1e9, wmax = -1e9, smin = 1e9, smax = -1e9;
+      for (const p of ln){ if (p[0] < wmin) wmin = p[0]; if (p[0] > wmax) wmax = p[0]; if (p[1] < smin) smin = p[1]; if (p[1] > smax) smax = p[1]; }
+      if (wmax < V.w || wmin > V.e || smax < V.s || smin > V.n) continue;        // fuori dalla vista
+      ctx.moveTo(X(ln[0][0]), Y(ln[0][1]));
+      for (let i = 1; i < ln.length; i++) ctx.lineTo(X(ln[i][0]), Y(ln[i][1]));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  const lakes = (rings, fill, line, width) => {
+    if (!rings) return;
+    ctx.fillStyle = fill; ctx.strokeStyle = line; ctx.lineWidth = width;
+    for (const ring of rings){
+      ctx.beginPath();
+      for (let i = 0; i < ring.length; i++){ if (i) ctx.lineTo(X(ring[i][0]), Y(ring[i][1])); else ctx.moveTo(X(ring[i][0]), Y(ring[i][1])); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  };
+  const outside = S.world && (V.w < g.w || V.e > g.e || V.s < g.s || V.n > g.n);
+  if (Ld){
+    // sopra i dati: linee scure e spesse, leggibili su qualsiasi palette. Con la carta del mondo disponibile
+    // si disegnano solo dentro il rettangolo dei dati, perche' fuori c'e' lo stile del wizard
+    ctx.save();
+    if (S.world){ ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip(); }
+    if (layerOn("lake")) lakes(Ld.lake, "rgba(90,150,215,.55)", "#2f6aa8", 0.8);
+    if (layerOn("river")) stroke(Ld.river, "#2f6aa8", 1.1);
+    if (layerOn("road")) stroke(Ld.road, "rgba(120,60,20,.75)", 0.9);
+    if (layerOn("admin1")) stroke(Ld.admin1, "rgba(40,40,40,.55)", 0.7, [4, 3]);
+    if (layerOn("border")) stroke(Ld.border, "#111111", 1.4);
+    if (layerOn("coast")) stroke(Ld.coast, "#111111", 1.2);
+    ctx.restore();
+  }
+  if (outside){
+    // fuori dal dominio: carta del mondo con i colori del wizard dei domini (evenodd = tutto tranne il rettangolo dei dati)
+    const Wd = S.world;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(dx, dy, dw, dh); ctx.clip("evenodd");
+    if (layerOn("lake")) lakes(Wd.lake, "#cfe3f3", "#7fa8cc", 0.7);
+    if (layerOn("river")) stroke(Wd.river, "#7fa8cc", 0.8);
+    if (layerOn("border")) stroke(Wd.border, "#8a8f98", 0.9);
+    if (layerOn("coast")) stroke(Wd.coast, "#2b3440", 1.1);
+    ctx.restore();
+    ctx.strokeStyle = "#1f5fa8"; ctx.lineWidth = 1.2; ctx.strokeRect(dx, dy, dw, dh);      // contorno del dominio, come nel wizard
+  }
+  if (layerOn("grid")) graticule(ctx, X, Y, W, H);
+  if (S.wind && $("windov").value !== "none") drawWind(ctx, X, Y, W, H, g);
+  if (Ld && layerOn("city") && Ld.city) cities(ctx, X, Y, W, H, z);
+  if (S.pt){
+    const x = X(S.lon[S.pt.i]), y = Y(S.lat[S.pt.j]);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 7, 0, 2 * Math.PI); ctx.stroke();
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, 2 * Math.PI); ctx.stroke();
+  }
+  $("zoomlabel").textContent = "×" + (z < 10 ? z.toFixed(1) : z.toFixed(0));
+}
+function graticule(ctx, X, Y, W, H){
+  // come nel wizard dei domini: linee continue e leggere, etichette in alto (longitudini) e a sinistra (latitudini)
+  const V = S.view, span = Math.max(V.e - V.w, V.n - V.s);
+  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30].find(s => span / s <= 9) || 60;
+  ctx.strokeStyle = "rgba(60,70,85,.3)"; ctx.lineWidth = 0.6; ctx.setLineDash([]); ctx.beginPath();
+  const lab = [], dec = step < 1 ? 1 : 0;
+  for (let lon = Math.ceil(V.w / step) * step; lon <= V.e; lon += step){ ctx.moveTo(X(lon), 0); ctx.lineTo(X(lon), H); lab.push([lon.toFixed(dec) + "°", X(lon) + 3, 3]); }
+  for (let lat = Math.ceil(V.s / step) * step; lat <= V.n; lat += step){ ctx.moveTo(0, Y(lat)); ctx.lineTo(W, Y(lat)); lab.push([lat.toFixed(dec) + "°", 3, Y(lat) + 3]); }
+  ctx.stroke();
+  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#5d6877"; ctx.textBaseline = "top"; ctx.textAlign = "left";
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.8)";              // alone chiaro: le etichette si leggono anche sopra i dati
+  for (const l of lab){ ctx.strokeText(l[0], l[1], l[2]); ctx.fillText(l[0], l[1], l[2]); }
+}
+function cities(ctx, X, Y, W, H, z){
+  const max = Math.round(12 * Math.pow(z, 1.3)), placed = [];
+  ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  let n = 0;
+  for (const c of (S.layers || S.world).city){          // [nome, lat, lon, abitanti, capitale]
+    if (n >= max) break;
+    const x = X(c[2]), y = Y(c[1]);
+    if (x < 0 || x > W || y < 0 || y > H) continue;
+    const tw = ctx.measureText(c[0]).width, box = [x - 5, y - 8, x + 9 + tw, y + 8];
+    if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+    placed.push(box); n++;
+    ctx.fillStyle = "#1c2430"; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, c[4] ? 2.8 : 2, 0, 2 * Math.PI); ctx.stroke(); ctx.fill();
+    ctx.fillStyle = "#2b3440"; ctx.lineWidth = 3; ctx.strokeText(c[0], x + 6, y); ctx.fillText(c[0], x + 6, y);
+  }
+}
+// Vento: frecce (lunghezza proporzionale alla velocita') o barbe (mezza barba 5 kt, barba 10 kt, bandiera 50 kt)
+function drawWind(ctx, X, Y, W, H, g){
+  const V = S.view, nx = S.lon.length, ny = S.lat.length, u = S.wind.u, v = S.wind.v, barbs = $("windov").value === "barbs";
+  const pxcell = W / ((V.e - V.w) / g.dx), step = Math.max(1, Math.ceil((barbs ? 40 : 30) / pxcell));
+  const i0 = Math.max(0, Math.ceil(((V.w - S.lon[0]) / g.dx) / step) * step), j0 = Math.max(0, Math.ceil(((V.s - S.lat[0]) / g.dy) / step) * step);
+  let ref = 10;
+  if (!barbs){ let m = 0; for (let k = 0; k < u.length; k += 7){ const s2 = u[k] * u[k] + v[k] * v[k]; if (s2 > m) m = s2; } ref = Math.max(5, Math.sqrt(m)); }
+  ctx.strokeStyle = "rgba(15,15,15,.9)"; ctx.lineWidth = 1.1; ctx.lineJoin = "round"; ctx.setLineDash([]);
+  ctx.beginPath();
+  for (let j = j0; j < ny; j += step){
+    const y = Y(S.lat[j]); if (y < -20) break;
+    for (let i = i0; i < nx; i += step){
+      const x = X(S.lon[i]); if (x > W + 20) break;
+      const uu = u[j * nx + i], vv = v[j * nx + i], s = Math.sqrt(uu * uu + vv * vv);
+      if (!(s === s)) continue;
+      const tx = s > 0 ? uu / s : 0, ty = s > 0 ? vv / s : 0;      // verso in cui soffia (est, nord)
+      if (!barbs){
+        if (s < 0.5) continue;
+        const len = 7 + 19 * Math.min(1, s / ref), ex = x + tx * len / 2, ey = y - ty * len / 2;
+        ctx.moveTo(x - tx * len / 2, y + ty * len / 2); ctx.lineTo(ex, ey);
+        const hl = Math.min(6, len * 0.4);                          // punta della freccia, due tratti a 30 gradi
+        ctx.moveTo(ex - (tx * 0.866 - ty * 0.5) * hl, ey + (ty * 0.866 + tx * 0.5) * hl); ctx.lineTo(ex, ey);
+        ctx.lineTo(ex - (tx * 0.866 + ty * 0.5) * hl, ey + (ty * 0.866 - tx * 0.5) * hl);
+      } else {
+        let kt = Math.round(s * 1.943844 / 5) * 5;
+        if (kt < 5){ ctx.moveTo(x + 3, y); ctx.arc(x, y, 3, 0, 2 * Math.PI); continue; }       // calma
+        const ux = -tx, uy = -ty;                                   // verso da cui proviene il vento
+        const lx = -ty, ly = tx;                                    // sinistra di chi guarda sottovento (emisfero nord)
+        const Ls = 22;
+        const px = d => x + ux * d, py = d => y - uy * d;           // punto sull'asta a distanza d
+        const fx = (d, lf) => x + ux * (d + lf * 0.35) + lx * lf * 0.94, fy = (d, lf) => y - (uy * (d + lf * 0.35) + ly * lf * 0.94);
+        ctx.moveTo(x, y); ctx.lineTo(px(Ls), py(Ls));
+        let d = Ls;
+        while (kt >= 50){ ctx.moveTo(px(d), py(d)); ctx.lineTo(fx(d - 2.5, 10), fy(d - 2.5, 10)); ctx.lineTo(px(d - 5), py(d - 5)); kt -= 50; d -= 7; }
+        while (kt >= 10){ ctx.moveTo(px(d), py(d)); ctx.lineTo(fx(d, 10), fy(d, 10)); kt -= 10; d -= 4; }
+        if (kt >= 5){ if (d === Ls) d -= 4; ctx.moveTo(px(d), py(d)); ctx.lineTo(fx(d, 5), fy(d, 5)); }
+      }
+    }
+  }
+  ctx.stroke();
+}
+
+/* ================================================================== légende */
+function drawBar(){
+  const cv = $("cbar"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 46, p = S.pal, cf = S.conv.f;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue("--muted").trim() || "#555", line = css.getPropertyValue("--line").trim() || "#ccc";
+  ctx.font = "12px system-ui, sans-serif"; ctx.textBaseline = "top";
+  const uw = ctx.measureText(S.conv.u).width + 10, w = W - uw;
+  if (p.type === "cont"){
+    for (let x = 0; x < w; x++){ const c = Math.min(255, Math.floor(x / w * 256)); ctx.fillStyle = "rgb(" + p.lut[c * 3] + "," + p.lut[c * 3 + 1] + "," + p.lut[c * 3 + 2] + ")"; ctx.fillRect(x, 0, 1.5, 20); }
+    ctx.fillStyle = ink;
+    for (let k = 0; k <= 4; k++){ ctx.textAlign = k === 0 ? "left" : k === 4 ? "right" : "center"; ctx.fillText(fmt(cf(p.lo + (p.hi - p.lo) * k / 4)), w * k / 4, 25); }
+  } else {
+    const n = p.rgb.length, bw = w / n;
+    for (let k = 0; k < n; k++){
+      const c = p.rgb[k];
+      ctx.fillStyle = c ? "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")" : "#ffffff"; ctx.fillRect(k * bw, 0, bw + 0.5, 20);
+    }
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, w - 1, 19);
+    ctx.fillStyle = ink; ctx.textAlign = "center";
+    const every = Math.max(1, Math.ceil(32 / bw));
+    for (let k = 0; k < p.thr.length; k += every) ctx.fillText(tick(cf(p.thr[k])), (k + 1) * bw, 25);
+  }
+  ctx.textAlign = "right"; ctx.fillStyle = ink; ctx.fillText(S.conv.u, W, 4);
+}
+function validTime(it){
+  const d = new Date(initDate().getTime() + S.hours[it] * 3600e3);
+  return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
+function labels(it){
+  const e = S.entry;
+  $("timelabel").textContent = "+" + S.hours[it] + " h · " + validTime(it);
+  const lev = e.lev ? " · " + levText(e.lev, S.levels[e.lev][S.il]) : "";
+  const name = e.kind === "zarr" && e.group !== "g_rain" ? (S.store.attrs(e.id).long_name || e.id) : e.label;
+  const box = $("title"); box.innerHTML = "";
+  box.appendChild(document.createTextNode(name + lev + " "));
+  const sp = document.createElement("span"); sp.textContent = "(" + S.conv.u + ") · " + validTime(it); box.appendChild(sp);
+}
+
+/* ================================================================== souris : zoom, déplacement, valeur, point */
+const mapEl = $("map");
+function lonlat(ev){
+  const r = mapEl.getBoundingClientRect(), V = S.view;
+  return [V.w + (ev.clientX - r.left) / r.width * (V.e - V.w), V.n - (ev.clientY - r.top) / r.height * (V.n - V.s)];
+}
+function pick(ev){
+  const g = full(), ll = lonlat(ev);
+  const i = Math.round((ll[0] - S.lon[0]) / g.dx), j = Math.round((ll[1] - S.lat[0]) / g.dy);
+  if (i < 0 || j < 0 || i >= S.lon.length || j >= S.lat.length) return null;
+  return {i:i, j:j};
+}
+const drag = {on:false, moved:false, x:0, y:0};
+mapEl.addEventListener("wheel", ev => { if (!S.view || !S.field) return; ev.preventDefault(); const ll = lonlat(ev); zoomAt(ll[0], ll[1], ev.deltaY < 0 ? 1 / 1.3 : 1.3); }, {passive:false});
+mapEl.addEventListener("pointerdown", ev => { drag.on = true; drag.moved = false; drag.x = ev.clientX; drag.y = ev.clientY; try { mapEl.setPointerCapture(ev.pointerId); } catch (e){} });
+mapEl.addEventListener("pointermove", ev => {
+  if (!S.field || !S.view) return;
+  if (drag.on){
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+    drag.moved = true; drag.x = ev.clientX; drag.y = ev.clientY; mapEl.classList.add("dragging"); $("tip").style.display = "none";
+    const r = mapEl.getBoundingClientRect(), V = S.view, kx = (V.e - V.w) / r.width, ky = (V.n - V.s) / r.height;
+    V.w -= dx * kx; V.e -= dx * kx; V.s += dy * ky; V.n += dy * ky;
+    clampView(); emit("view", S.view); schedule(); return;
+  }
+  $("ghost").style.display = "none";
+  { const ll = lonlat(ev); emit("cursor", {lon:ll[0], lat:ll[1]}); }
+  const p = pick(ev); if (!p){ $("tip").style.display = "none"; return; }
+  const k = p.j * S.lon.length + p.i;
+  $("clat").textContent = S.lat[p.j].toFixed(3) + "°"; $("clon").textContent = S.lon[p.i].toFixed(3) + "°";
+  $("cval").textContent = fmt(S.conv.f(S.field[k])) + " " + S.conv.u;
+  if (S.wind){
+    const u = S.wind.u[k], v = S.wind.v[k], w = WUNIT[$("wunit").value];
+    const dir = (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;                 // direzione di provenienza
+    $("cwind").textContent = ("00" + Math.round(dir) % 360).slice(-3) + "° · " + fmt(Math.sqrt(u * u + v * v) * w.k) + " " + w.u;
+  } else $("cwind").textContent = "–";
+  // etichetta accanto al cursore
+  const tip = $("tip"), r = mapEl.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  $("tipv").textContent = $("cval").textContent;
+  $("tipw").textContent = S.wind ? tr("windat") + " " + $("cwind").textContent : "";
+  $("tipp").textContent = S.lat[p.j].toFixed(2) + "°N  " + S.lon[p.i].toFixed(2) + "°E";
+  tip.style.display = "block";
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = (x + 16 + tw > r.width ? x - 12 - tw : x + 16) + "px";
+  tip.style.top = (y + 16 + th > r.height ? y - 8 - th : y + 16) + "px";
+});
+mapEl.addEventListener("pointerleave", () => { $("tip").style.display = "none"; emit("cursor", null); });
+mapEl.addEventListener("pointerup", ev => {
+  const click = drag.on && !drag.moved; drag.on = false; mapEl.classList.remove("dragging");
+  if (!click || !S.field) return;
+  const p = pick(ev); if (!p) return;
+  S.pt = p; schedule(); series();
+});
+mapEl.addEventListener("pointercancel", () => { drag.on = false; mapEl.classList.remove("dragging"); });
+mapEl.addEventListener("dblclick", resetView);
+function resetView(){ if (!S.store) return; const g = full(); S.view = {w:g.w, e:g.e, s:g.s, n:g.n}; emit("view", S.view); schedule(); }
+function zoomButton(f){ if (!S.view) return; const V = S.view; zoomAt((V.w + V.e) / 2, (V.s + V.n) / 2, f); }
+$("zin").addEventListener("click", () => zoomButton(1 / 1.5));
+$("zout").addEventListener("click", () => zoomButton(1.5));
+$("zreset").addEventListener("click", resetView);
+
+/* ================================================================== série au point */
+async function series(){
+  const e = entry(), my = S.token, nx = S.lon.length, p = S.pt, svg = $("series"), il = e.lev ? +$("lev").value : 0;
+  try {
+    // una lettura per scadenza: e' il costo di blocchi pensati per le mappe
+    const fields = await Promise.all(S.hours.map((h, it) => loadField(e, it, il)));
+    if (my !== S.token || p !== S.pt) return;
+    const cf = S.conv.f, y = fields.map(f => cf(f.a[p.j * nx + p.i])), ok = y.filter(isFinite);
+    let lo = ok.length ? Math.min.apply(null, ok) : 0, hi = ok.length ? Math.max.apply(null, ok) : 1;
+    if (!(hi > lo)){ hi = lo + 1; lo = lo - 1; }
+    const x0 = 44, x1 = 292, y0 = 12, y1 = 126, n = y.length;
+    const X = k => n > 1 ? x0 + (x1 - x0) * k / (n - 1) : (x0 + x1) / 2, Y = val => y1 - (val - lo) / (hi - lo) * (y1 - y0);
+    const ns = "http://www.w3.org/2000/svg";
+    const el = (tag, at, text) => { const o = document.createElementNS(ns, tag); for (const k in at) o.setAttribute(k, at[k]); if (text != null) o.textContent = text; svg.appendChild(o); return o; };
+    svg.innerHTML = "";
+    el("line", {"class":"ax", x1:x0, y1:y1, x2:x1, y2:y1}); el("line", {"class":"ax", x1:x0, y1:y0, x2:x0, y2:y1});
+    el("text", {x:x0 - 4, y:y0 + 4, "text-anchor":"end"}, fmt(hi)); el("text", {x:x0 - 4, y:y1, "text-anchor":"end"}, fmt(lo));
+    el("text", {x:x0, y:142}, "+" + S.hours[0] + " h"); el("text", {x:x1, y:142, "text-anchor":"end"}, "+" + S.hours[n - 1] + " h");
+    const cur = +$("time").value;
+    el("line", {"class":"cur", x1:X(cur), y1:y0, x2:X(cur), y2:y1});
+    const pts = [];
+    y.forEach((val, k) => { if (isFinite(val)) pts.push(X(k) + "," + Y(val)); });
+    if (pts.length > 1) el("polyline", {"class":"ln", points:pts.join(" ")});
+    y.forEach((val, k) => { if (!isFinite(val)) return; const c = el("circle", {"class":"pt", cx:X(k), cy:Y(val), r:4}); const t = document.createElementNS(ns, "title"); t.textContent = "+" + S.hours[k] + " h : " + fmt(val) + " " + S.conv.u; c.appendChild(t); });
+    $("serieshead").textContent = tr("series") + " " + S.lat[p.j].toFixed(2) + "°N, " + S.lon[p.i].toFixed(2) + "°E (" + S.conv.u + ")";
+  } catch (err){ showError(err); }
+}
+
+/* ================================================================== commandes */
+$("var").addEventListener("change", () => {
+  if (entry().kind === "wind" && $("windov").value === "none") $("windov").value = "arrows";      // il vento si mostra con la direzione
+  emit("var", {id:$("var").value});
+  setLevels(); update();
+});
+for (const id of ["lev", "pal", "windov", "wunit", "fixed", "rev"]) $(id).addEventListener("change", () => { const el = $(id); emit("opt", {id:id, v:el.type === "checkbox" ? el.checked : el.value}); update(); });
+$("time").addEventListener("input", () => { emit("time", {t:validMs(+$("time").value)}); update(); });
+$("smooth").addEventListener("change", () => { emit("opt", {id:"smooth", v:$("smooth").checked}); schedule(); });
+$("run").addEventListener("change", () => { openRun($("run").value).catch(showError); });
+$("lang").addEventListener("change", () => { L = $("lang").value; save("lang", L); applyTexts(); if (!S.pt) $("serieshead").textContent = tr("seriesnone"); if (S.store) openRun($("run").value).catch(showError); });
+$("play").addEventListener("click", () => {
+  if (S.timer){ clearInterval(S.timer); S.timer = null; $("play").textContent = "▶"; return; }
+  $("play").textContent = "❚❚";
+  S.timer = setInterval(() => { const t = $("time"); t.value = (+t.value + 1) % S.hours.length; emit("time", {t:validMs(+t.value)}); update(); }, 800);
+});
+document.addEventListener("click", ev => { document.querySelectorAll("details.dd[open]").forEach(d => { if (!d.contains(ev.target)) d.open = false; }); });
+// i menu si aprono allineati a destra del pulsante; se cosi' uscirebbero dal bordo sinistro della pagina
+// (pulsante all'inizio di una riga) si allineano a sinistra
+document.querySelectorAll("details.dd").forEach(d => d.addEventListener("toggle", () => {
+  const m = d.querySelector(".menu");
+  if (!d.open || !m) return;
+  m.style.left = ""; m.style.right = "";
+  if (m.getBoundingClientRect().left < 4){ m.style.right = "auto"; m.style.left = "0"; }
+}));
+window.addEventListener("resize", () => { if (S.pal && S.conv) drawBar(); schedule(); });
+
+(async function(){
+  applyTexts(); $("serieshead").textContent = tr("seriesnone");
+  try {
+    const stores = await (await fetch("stores.json")).json();
+    for (const s of stores){ const o = document.createElement("option"); o.value = s.path; o.textContent = s.init.slice(0, 4) + "-" + s.init.slice(4, 6) + "-" + s.init.slice(6, 8) + " " + s.init.slice(8) + " UTC" + (s.label ? " · " + s.label : "") + " (" + (s.note || "+" + (s.nt - 1) + " h") + ")"; $("run").appendChild(o); }
+    fetch("layers.json").then(r => r.ok ? r.json() : null).then(b => { S.layers = b; schedule(); }).catch(() => {});
+    // carta del mondo del wizard dei domini (coste, confini, laghi, fiumi, citta'): usata fuori dal dominio, e ovunque se manca layers.json
+    fetch("wizard/world.json").then(r => r.ok ? r.json() : null).then(b => { S.world = b; schedule(); }).catch(() => {});
+    if (!stores.length) throw new Error("stores.json vide");
+    let first = stores[0].path;
+    if (Q.get("run") && stores.some(s => s.path === Q.get("run"))) first = Q.get("run");
+    else if (Q.get("pick") && stores[+Q.get("pick")]) first = stores[+Q.get("pick")].path;
+    $("run").value = first;
+    await openRun(first);
+  } catch (err){ showError(err); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOLOCH Zarr · comparaison</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#ffffff;--ink:#1c2430;--muted:#5d6877;--line:#d9dee5;--accent:#1f5fa8}
+@media (prefers-color-scheme: dark){:root{--bg:#12161c;--panel:#1b212a;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2e3743;--accent:#6aa9ee}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+header{padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+header .sp{flex:1}
+header a{color:var(--accent);font-size:13px;white-space:nowrap}
+label{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+#panes{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);min-height:0}
+#panes iframe{width:100%;height:100%;border:0;background:var(--bg)}
+@media (max-width:900px){body{display:block}#panes{grid-template-columns:1fr}#panes iframe{height:95vh}}
+#msg{padding:16px;color:#c0392b;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>MOLOCH · Zarr <small style="font-weight:400;color:var(--muted);font-size:12px">v1.0</small></h1>
+  <label><input id="sync" type="checkbox" checked><span id="tsync"></span></label>
+  <span class="sp"></span>
+  <a href="index.html" id="tsingle"></a>
+  <select id="lang" aria-label="Langue"><option value="fr">Français</option><option value="it">Italiano</option><option value="en">English</option></select>
+</header>
+<div id="msg"></div>
+<div id="panes"><iframe id="fa" title="A"></iframe><iframe id="fb" title="B"></iframe></div>
+<script>
+"use strict";
+/* Deux exemplaires de index.html, cote a cote. Chaque cadre annonce les actions de l'utilisateur
+   (message {zv:1}); cette page les repasse a l'autre cadre (message {zv:2}) si la synchronisation est cochee. */
+const T = {fr:{sync:"Synchroniser grandeur, échéance, zoom, palette et curseur", single:"Une seule carte"},
+           it:{sync:"Sincronizzare grandezza, scadenza, zoom, palette e cursore", single:"Una sola mappa"},
+           en:{sync:"Synchronise variable, time, zoom, palette and cursor", single:"Single map"}};
+const $ = id => document.getElementById(id);
+let L = "fr";
+try { const n = String(localStorage.getItem("lang") || navigator.language || "fr").slice(0, 2); if (T[n]) L = n; } catch (e){}
+function texts(){ document.documentElement.lang = L; $("lang").value = L; $("tsync").textContent = T[L].sync; $("tsingle").textContent = T[L].single; }
+texts();
+const fa = $("fa"), fb = $("fb");
+function send(frame, msg){ try { frame.contentWindow.postMessage(msg, location.origin); } catch (e){} }
+window.addEventListener("message", ev => {
+  if (ev.origin !== location.origin || !ev.data || ev.data.zv !== 1) return;
+  const other = ev.source === fa.contentWindow ? fb : ev.source === fb.contentWindow ? fa : null;
+  if (!other) return;
+  if (!$("sync").checked && ev.data.type !== "cursor"){ return; }
+  if (!$("sync").checked){ send(other, {zv:2, type:"cursor", data:null}); return; }
+  send(other, {zv:2, type:ev.data.type, data:ev.data.data});
+});
+$("lang").addEventListener("change", () => {
+  L = $("lang").value; try { localStorage.setItem("lang", L); } catch (e){}
+  texts();
+  for (const f of [fa, fb]) send(f, {zv:2, type:"opt", data:{id:"lang", v:L}});
+});
+(async function(){
+  try {
+    const stores = await (await fetch("stores.json")).json();
+    if (!stores.length) throw new Error("stores.json vide");
+    // au depart: les deux premieres previsions qui ont la meme date de depart, sinon les deux premieres de la liste
+    let a = stores[0], b = stores[1] || stores[0];
+    for (const s of stores){ const t = stores.filter(x => x.init === s.init); if (t.length > 1){ a = t[0]; b = t[1]; break; } }
+    fa.src = "index.html?embed=1&run=" + encodeURIComponent(a.path);
+    fb.src = "index.html?embed=1&run=" + encodeURIComponent(b.path);
+  } catch (err){ const m = $("msg"); m.style.display = "block"; m.textContent = String(err && err.message || err); }
+})();
+</script>
+</body>
+</html>

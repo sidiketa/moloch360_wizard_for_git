@@ -1,0 +1,5 @@
+make clean PROFILE=gfortran
+make SINGLE_PRECISION=1 OMPFLAG=-DNO_OPENMP PROFILE=gfortran
+
+# Degunging :
+#make --trace SINGLE_PRECISION=1 DEBUG=1 OMPFLAG=-DNO_OPENMP PROFILE=gfortran

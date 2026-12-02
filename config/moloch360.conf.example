@@ -1,0 +1,73 @@
+# moloch360.conf
+# EN  General configuration of moloch360: it holds for all the scripts and for the Makefile.
+#     Normally written by ./configure.sh or configure.py (guided configuration); by hand:
+#     copy to config/moloch360.conf and write your own paths.
+#     Syntax: KEY=value, no spaces around "=" and no comment on the same line;
+#     a value with spaces goes between double quotes. Paths without spaces.
+# FR  Configuration générale de moloch360 : elle vaut pour tous les scripts et pour le Makefile.
+#     Normalement écrit par ./configure.sh ou configure.py (configuration guidée) ; à la main :
+#     copier dans config/moloch360.conf et y écrire ses propres chemins.
+#     Syntaxe : CLÉ=valeur, sans espaces autour de "=" et sans commentaire sur la même ligne ;
+#     une valeur avec des espaces se met entre guillemets doubles. Chemins sans espaces.
+# IT  Configurazione generale di moloch360: vale per tutti gli script e per il Makefile.
+#     Di norma lo scrive ./configure.sh o configure.py (configurazione guidata); a mano:
+#     copiare in config/moloch360.conf e scrivere i propri percorsi.
+#     Sintassi: CHIAVE=valore, senza spazi attorno a "=" e senza commenti sulla stessa riga;
+#     un valore con spazi va tra virgolette doppie. Percorsi senza spazi.
+
+# EN  Compiler: ifort or gfortran (options in config/make.inc.ifort and config/make.inc.gfortran)
+# FR  Compilateur : ifort ou gfortran (options dans config/make.inc.ifort et config/make.inc.gfortran)
+# IT  Compilatore: ifort oppure gfortran (opzioni in config/make.inc.ifort e config/make.inc.gfortran)
+COMPILER=ifort
+
+# EN  Commands that set up compiler and MPI (empty if they are already in the PATH)
+# FR  Commandes qui préparent le compilateur et MPI (vide s'ils sont déjà dans le PATH)
+# IT  Comandi che preparano compilatore e MPI (vuoto se sono gia' nel PATH)
+ENV_SETUP="module load intel-19-nompi intel-19/openmpi-4.0.3"
+
+# EN  ecCodes built with the same compiler (holds bin/, include/, lib/, share/)
+# FR  ecCodes compilé avec le même compilateur (contient bin/, include/, lib/, share/)
+# IT  ecCodes compilato con lo stesso compilatore (contiene bin/, include/, lib/, share/)
+ECCODES=/percorso/di/eccodes
+
+# EN  Global static data for premoloch (orography, soil, vegetation)
+# FR  Données statiques globales pour premoloch (orographie, sol, végétation)
+# IT  Dati statici globali per premoloch (orografia, suolo, vegetazione)
+STATIC_DATA=/percorso/dei/dati_statici
+
+# EN  Climatologies for ecRad: ecrad_aerosol_cams_3d_climatology_47r1.txt and
+#     ecrad_greenhouse_gas_climatology_46r1.txt (empty = same directory as the static data)
+# FR  Climatologies pour ecRad : ecrad_aerosol_cams_3d_climatology_47r1.txt et
+#     ecrad_greenhouse_gas_climatology_46r1.txt (vide = même répertoire que les données statiques)
+# IT  Climatologie per ecRad: ecrad_aerosol_cams_3d_climatology_47r1.txt e
+#     ecrad_greenhouse_gas_climatology_46r1.txt (vuoto = stessa cartella dei dati statici)
+ECRAD_CLIM=
+
+# EN  Initial data: the GFS files go in INIT_DATA/GFS/YYYYMMDDHH
+# FR  Données initiales : les GFS vont dans INIT_DATA/GFS/YYYYMMDDHH
+# IT  Dati iniziali: i GFS vanno in INIT_DATA/GFS/YYYYMMDDHH
+INIT_DATA=/percorso/dei/dati_iniziali
+
+# EN  The following directories, when left empty, are at the root of the package.
+# FR  Les répertoires suivants, laissés vides, sont à la racine du paquet.
+# IT  Le cartelle seguenti, se lasciate vuote, stanno nella radice del pacchetto.
+
+# EN  Domains (input files, executables and scripts of each domain)      empty = domain/
+# FR  Domaines (fichiers d'entrée, exécutables et scripts de chaque domaine)   vide = domain/
+# IT  Domini (file di input, eseguibili e script di ogni dominio)        vuoto = domain/
+DOMAIN_DIR=
+
+# EN  Runs            empty = run/
+# FR  Simulations     vide = run/
+# IT  Corse           vuoto = run/
+RUN_DIR=
+
+# EN  Directory served by the viewer, where the Zarr stores are written  empty = zarr_viewer/www
+# FR  Répertoire servi par le visualiseur, où s'écrivent les archives Zarr     vide = zarr_viewer/www
+# IT  Cartella servita dal visualizzatore, dove si scrivono gli Zarr     vuoto = zarr_viewer/www
+ZARR_WWW=
+
+# EN  Builds (libraries, objects, executables)            empty = build/
+# FR  Compilations (bibliothèques, objets, exécutables)   vide = build/
+# IT  Compilazioni (librerie, oggetti, eseguibili)        vuoto = build/
+BUILD_DIR=

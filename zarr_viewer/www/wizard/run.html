@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moloch360 - Run</title>
+<link rel="stylesheet" href="common.css?v=2.0">
+<style>
+ul.fields{columns:3 220px;margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--muted)}
+details summary{cursor:pointer;font-size:13px}
+.dirlist{margin-top:8px;border:1px solid var(--line);border-radius:6px;padding:6px;max-height:220px;overflow:auto;display:flex;flex-wrap:wrap;gap:6px}
+.dirlist button{padding:3px 9px;font-size:12px}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 16px}
+.pdesc{color:var(--muted);font-size:12px;line-height:1.35;margin-top:3px}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="card"><h2 data-t="s_dom"></h2>
+    <div class="grid">
+      <label class="f"><span data-t="domain"></span><select id="dom"></select></label>
+      <label class="f"><span data-t="oldruns"></span><select id="runs"></select></label>
+    </div>
+    <p class="note" id="dominfo"></p>
+  </div>
+  <div class="card"><h2 data-t="s_in"></h2>
+    <div class="btns" style="margin-bottom:10px;gap:20px">
+      <label class="chk"><input type="radio" name="mode" id="m_down" checked><span data-t="m_down"></span></label>
+      <label class="chk"><input type="radio" name="mode" id="m_local"><span data-t="m_local"></span></label>
+    </div>
+    <div class="grid">
+      <label class="f" id="srcbox"><span data-t="source"></span><select id="source"><option value="gfs">GFS (NOAA)</option><option value="ifs">IFS open data (ECMWF)</option><option value="era5" data-t="src_era5"></option></select></label>
+      <label class="f"><span data-t="date"></span><input id="ini" type="text" maxlength="10" placeholder="YYYYMMDDHH"></label>
+      <label class="f"><span data-t="tstep"></span><select id="step"><option value="1">1</option><option value="3" selected>3</option><option value="6">6</option></select></label>
+      <label class="f" id="presbox"><span data-t="present"></span><select id="gfs"></select></label>
+    </div>
+    <div id="dirrow" style="margin-top:10px">
+      <label class="f"><span data-t="dir"></span><input id="dir" type="text" spellcheck="false"></label>
+      <div class="btns" style="margin-top:6px"><button type="button" id="browse" data-t="browse"></button><span class="note" id="dirinfo" style="margin:0"></span></div>
+      <div id="dirlist" class="dirlist" style="display:none"></div>
+    </div>
+    <p class="note" id="srcnote"></p>
+    <p class="msg" id="capmsg" style="margin:6px 0 0"></p>
+  </div>
+  <div class="card"><h2 data-t="s_par"></h2>
+    <div class="grid wide" id="params"><div><label class="f"><span data-t="hours"></span><input id="hours" type="number" min="3" step="3" value="6"></label><div class="pdesc" id="d_hrun"></div></div></div>
+    <p class="note" data-t="par_note"></p>
+  </div>
+  <div class="card"><h2 data-t="s_out"></h2>
+    <div class="btns">
+      <label class="chk"><input type="checkbox" id="grib2"><span>GRIB2</span></label>
+      <label class="chk"><input type="checkbox" id="zarr"><span data-t="zarr"></span></label>
+      <label class="f" style="min-width:220px"><span data-t="label"></span><input id="label" type="text" maxlength="40"></label>
+    </div>
+    <details style="margin-top:10px"><summary id="fsum"></summary><ul class="fields" id="fields"></ul></details>
+    <p class="note" data-t="out_note"></p>
+  </div>
+  <div class="card"><h2 data-t="s_launch"></h2>
+    <div class="btns"><button type="button" class="main" id="launch" data-t="launch"></button><span class="badge" id="state">–</span><span class="msg" id="msg"></span></div>
+    <p class="note mono" id="where"></p>
+    <table class="t" id="jobs" style="margin-top:8px"></table>
+    <pre class="log" id="log" style="display:none"></pre>
+    <div class="btns" style="margin-top:12px"><button type="button" id="tozarr" data-t="tozarr" style="display:none"></button></div>
+  </div>
+</main>
+<script src="common.js?v=2.0"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = M360.$, el = M360.el;
+  var T = {
+    en: {m_down: "Download the data", m_local: "Use data already on disk", source: "Source", src_era5: "ERA5 (reanalysis)", date: "Start date and hour (YYYYMMDDHH, UTC)", tstep: "Time step of the data (hours)", present: "Dates already downloaded", dir: "Directory with the files of this run", browse: "Choose the directory…", up: "up one level", nosub: "no subdirectory", dirinfo: "%s input files in this directory", dirini: "  dates: ", note_gfs: "GFS 0.25°, NOAA. Runs of the last 8 days come from NOMADS, older ones from the public archive on AWS (cropped with wgrib2). Runs at 00, 06, 12, 18 UTC. Files go in INIT_DATA/GFS.", note_ifs: "IFS open data 0.25°, ECMWF, 14 pressure levels, from the public mirror on AWS. Runs at 00 and 12 UTC up to 144 h, at 06 and 18 UTC up to 90 h, every 3 h; recent years only. The soil type is taken from ERA5. Files go in INIT_DATA/IFS.", note_era5: "ERA5 reanalysis 0.25°, hourly, 37 pressure levels, from the public ARCO-ERA5 archive on Google Cloud: any date from 1940 up to about 3 months ago. Each instant is an analysis; any start hour. Files go in INIT_DATA/ERA5.", note_dir: "The directory must hold the files GFS_YYYYMMDDHH+FFF.grib2 (or IFS_…, ERA5_… written by this wizard), one for each time step from +000 to the length of the run.", cap_py: "This source needs the Python environment of the viewer with numpy and numcodecs (zarr_viewer/venv): it is not there.", cap_aec: "This source needs ecCodes built with libaec (the ECMWF files are CCSDS-packed): the configured ecCodes is not.", e_dir: "The directory does not exist.", e_nofiles: "In the directory there is no file for this date (GFS_, IFS_ or ERA5_YYYYMMDDHH+000.grib2).", e_step: "The length must be a multiple of the time step; with IFS the step is 3 or 6 hours.", e_date: "Give the date as YYYYMMDDHH.",
+         s_dom: "Domain", s_in: "Input data", s_par: "Parameters of the run", s_out: "Output", s_launch: "Launch", domain: "Domain", oldruns: "Runs already made on this domain",
+         hours: "hrun – length of the forecast (hours, multiple of the time step)", par_note: "These values are written in the copy of moloch360.inp of the run; the file of the domain is not changed. The descriptions are those of the comments of moloch360.inp.", nodesc: "no description in moloch360.inp",
+         zarr: "Zarr (shown in the tab “Viewer”)", label: "Name of the run in the viewer", fsum: "Output fields: %s switched on in postmoloch.inp of the domain",
+         out_note: "The fields are those switched on in config/postmoloch.inp of the domain: to change them, edit that file.",
+         launch: "Launch the run", tozarr: "See the result in the tab “Viewer”", none: "choose", tobuild: "to be built (tab “Domain”)", nodomain: "No domain is ready: create and build one in the tab “Domain”.",
+         st_none: "not launched", st_launching: "data and preprocessing…", st_running: "jobs running", st_done: "finished", st_failed: "FAILED",
+         step: "Step", job: "Slurm job", state: "State", e_hours: "The length must be a multiple of 3, at least 3.", e_format: "Choose at least one output format.",
+         e_key: "The key is missing or wrong: open the address printed by wizard.sh.", e_busy: "Another job is running (a build or the preparation of another run): wait for its end.",
+         e_exists: "This run already exists: launch it again and overwrite its files?", e_bad: "A value is not valid: ", grib2n: "GRIB2 files written: ", inrun: "Run: ", inlog: "   Logs: ", newrun: "new run"},
+    fr: {m_down: "Télécharger les données", m_local: "Utiliser des données déjà sur le disque", source: "Source", src_era5: "ERA5 (réanalyse)", date: "Date et heure de début (YYYYMMDDHH, UTC)", tstep: "Pas de temps des données (heures)", present: "Dates déjà téléchargées", dir: "Répertoire avec les fichiers de cette prévision", browse: "Choisir le répertoire…", up: "remonter d'un niveau", nosub: "aucun sous-répertoire", dirinfo: "%s fichiers d'entrée dans ce répertoire", dirini: "  dates : ", note_gfs: "GFS 0,25°, NOAA. Les prévisions des 8 derniers jours viennent de NOMADS, les plus anciennes de l'archive publique sur AWS (découpées avec wgrib2). Réseaux de 00, 06, 12, 18 UTC. Les fichiers vont dans INIT_DATA/GFS.", note_ifs: "IFS open data 0,25°, ECMWF, 14 niveaux de pression, depuis le miroir public sur AWS. Réseaux de 00 et 12 UTC jusqu'à 144 h, de 06 et 18 UTC jusqu'à 90 h, toutes les 3 h ; années récentes seulement. Le type de sol vient d'ERA5. Les fichiers vont dans INIT_DATA/IFS.", note_era5: "Réanalyse ERA5 0,25°, horaire, 37 niveaux de pression, depuis l'archive publique ARCO-ERA5 sur Google Cloud : toute date de 1940 jusqu'à il y a environ 3 mois. Chaque instant est une analyse ; heure de début quelconque. Les fichiers vont dans INIT_DATA/ERA5.", note_dir: "Le répertoire doit contenir les fichiers GFS_YYYYMMDDHH+FFF.grib2 (ou IFS_…, ERA5_… écrits par cet assistant), un par pas de temps de +000 à la durée de la prévision.", cap_py: "Cette source a besoin de l'environnement Python du visualiseur avec numpy et numcodecs (zarr_viewer/venv) : il manque.", cap_aec: "Cette source a besoin d'un ecCodes compilé avec libaec (les fichiers ECMWF sont compressés en CCSDS) : l'ecCodes configuré ne l'est pas.", e_dir: "Le répertoire n'existe pas.", e_nofiles: "Dans le répertoire il n'y a pas de fichier pour cette date (GFS_, IFS_ ou ERA5_YYYYMMDDHH+000.grib2).", e_step: "La durée doit être un multiple du pas de temps ; avec IFS le pas est de 3 ou 6 heures.", e_date: "Donner la date sous la forme YYYYMMDDHH.",
+         s_dom: "Domaine", s_in: "Données d'entrée", s_par: "Paramètres de la prévision", s_out: "Sorties", s_launch: "Lancement", domain: "Domaine", oldruns: "Prévisions déjà faites sur ce domaine",
+         hours: "hrun – durée de la prévision (heures, multiple du pas de temps)", par_note: "Ces valeurs sont écrites dans la copie de moloch360.inp de la prévision ; le fichier du domaine n'est pas modifié. Les descriptions (en anglais) sont celles des commentaires de moloch360.inp.", nodesc: "pas de description dans moloch360.inp",
+         zarr: "Zarr (affiché dans l'onglet « Visualiseur »)", label: "Nom de la prévision dans le visualiseur", fsum: "Champs en sortie : %s activés dans postmoloch.inp du domaine",
+         out_note: "Les champs sont ceux activés dans config/postmoloch.inp du domaine : pour les changer, modifier ce fichier.",
+         launch: "Lancer la prévision", tozarr: "Voir le résultat dans l'onglet « Visualiseur »", none: "choisir", tobuild: "à compiler (onglet « Domaine »)", nodomain: "Aucun domaine n'est prêt : en créer un et le compiler dans l'onglet « Domaine ».",
+         st_none: "non lancée", st_launching: "données et prétraitement…", st_running: "jobs en cours", st_done: "terminée", st_failed: "ÉCHEC",
+         step: "Étape", job: "Job Slurm", state: "État", e_hours: "La durée doit être un multiple de 3, au moins 3.", e_format: "Choisir au moins un format de sortie.",
+         e_key: "La clé manque ou est fausse : ouvrir l'adresse affichée par wizard.sh.", e_busy: "Un autre travail est en cours (une compilation ou la préparation d'une autre prévision) : attendre sa fin.",
+         e_exists: "Cette prévision existe déjà : la relancer et écraser ses fichiers ?", e_bad: "Une valeur n'est pas valide : ", grib2n: "Fichiers GRIB2 écrits : ", inrun: "Prévision : ", inlog: "   Journaux : ", newrun: "nouvelle prévision"},
+    it: {m_down: "Scarico dati", m_local: "Usa dati in locale", source: "Sorgente", src_era5: "ERA5 (rianalisi)", date: "Data e ora di inizio (YYYYMMDDHH, UTC)", tstep: "Passo temporale dei dati (ore)", present: "Date già scaricate", dir: "Cartella con i file di questa corsa", browse: "Scegliere la cartella…", up: "su di un livello", nosub: "nessuna sottocartella", dirinfo: "%s file di ingresso in questa cartella", dirini: "  date: ", note_gfs: "GFS 0,25°, NOAA. Le corse degli ultimi 8 giorni vengono da NOMADS, le più vecchie dall'archivio pubblico su AWS (ritagliate con wgrib2). Corse delle 00, 06, 12, 18 UTC. I file vanno in INIT_DATA/GFS.", note_ifs: "IFS open data 0,25°, ECMWF, 14 livelli di pressione, dal mirror pubblico su AWS. Corse delle 00 e 12 UTC fino a 144 h, delle 06 e 18 UTC fino a 90 h, ogni 3 h; solo anni recenti. Il tipo di suolo è preso da ERA5. I file vanno in INIT_DATA/IFS.", note_era5: "Rianalisi ERA5 0,25°, oraria, 37 livelli di pressione, dall'archivio pubblico ARCO-ERA5 su Google Cloud: qualsiasi data dal 1940 fino a circa 3 mesi fa. Ogni istante è un'analisi; ora di inizio qualsiasi. I file vanno in INIT_DATA/ERA5.", note_dir: "La cartella deve contenere i file GFS_YYYYMMDDHH+FFF.grib2 (oppure IFS_…, ERA5_… scritti da questo wizard), uno per ogni passo temporale da +000 alla durata della corsa.", cap_py: "Questa sorgente ha bisogno dell'ambiente Python del visualizzatore con numpy e numcodecs (zarr_viewer/venv): non c'è.", cap_aec: "Questa sorgente ha bisogno di un ecCodes compilato con libaec (i file ECMWF sono compressi in CCSDS): quello configurato non lo è.", e_dir: "La cartella non esiste.", e_nofiles: "Nella cartella non c'è nessun file per questa data (GFS_, IFS_ o ERA5_YYYYMMDDHH+000.grib2).", e_step: "La durata deve essere un multiplo del passo temporale; con IFS il passo è di 3 o 6 ore.", e_date: "Indicare la data come YYYYMMDDHH.",
+         s_dom: "Dominio", s_in: "Dati di ingresso", s_par: "Parametri della corsa", s_out: "Uscite", s_launch: "Lancio", domain: "Dominio", oldruns: "Corse già fatte su questo dominio",
+         hours: "hrun – durata della previsione (ore, multiplo del passo temporale)", par_note: "Questi valori vengono scritti nella copia di moloch360.inp della corsa; il file del dominio non viene modificato. Le descrizioni (in inglese) sono quelle dei commenti di moloch360.inp.", nodesc: "nessuna descrizione in moloch360.inp",
+         zarr: "Zarr (visibile nel tab “Visualizzatore”)", label: "Nome della corsa nel visualizzatore", fsum: "Campi in uscita: %s attivi nel postmoloch.inp del dominio",
+         out_note: "I campi sono quelli attivi in config/postmoloch.inp del dominio: per cambiarli, modificare quel file.",
+         launch: "Lanciare la corsa", tozarr: "Vedere il risultato nel tab “Visualizzatore”", none: "scegliere", tobuild: "da compilare (tab “Dominio”)", nodomain: "Nessun dominio è pronto: crearne uno e compilarlo nel tab “Dominio”.",
+         st_none: "non lanciata", st_launching: "dati e preprocessing…", st_running: "job in corso", st_done: "finita", st_failed: "FALLITA",
+         step: "Passo", job: "Job Slurm", state: "Stato", e_hours: "La durata deve essere un multiplo di 3, almeno 3.", e_format: "Scegliere almeno un formato di uscita.",
+         e_key: "La chiave manca o è sbagliata: aprire l'indirizzo stampato da wizard.sh.", e_busy: "Un altro lavoro è in corso (una compilazione o la preparazione di un'altra corsa): aspettare che finisca.",
+         e_exists: "Questa corsa esiste già: rilanciarla e sovrascrivere i suoi file?", e_bad: "Un valore non è valido: ", grib2n: "File GRIB2 scritti: ", inrun: "Corsa: ", inlog: "   Registri: ", newrun: "nuova corsa"}
+  };
+  var tr = M360.texts(T), INFO = null, timer = null, watching = "";
+
+  function opt(sel, value, text) { var o = el("option", "", text); o.value = value; sel.appendChild(o); }
+  function ini() { return String($("ini").value || "").replace(/\s+/g, ""); }
+  function mode() { return $("m_local").checked ? "local" : "download"; }
+  function srcNote() {
+    var local = mode() === "local", src = $("source").value, caps = INFO ? INFO.caps : null, i, o, sel, list, msg = "";
+    $("srcbox").style.display = local ? "none" : "flex"; $("presbox").style.display = local ? "none" : "flex";
+    $("dirrow").style.display = local ? "block" : "none";
+    $("srcnote").textContent = tr(local ? "note_dir" : "note_" + src);
+    // IFS open data: una scadenza ogni 3 ore
+    for (i = 0; i < $("step").children.length; i++) { o = $("step").children[i]; o.disabled = !local && src === "ifs" && o.value === "1"; }
+    if (!local && src === "ifs" && $("step").value === "1") $("step").value = "3";
+    if (!local && caps) {
+      if (src !== "gfs" && !caps.python) msg = tr("cap_py");
+      else if (src === "ifs" && !caps.aec) msg = tr("cap_aec");
+    }
+    $("capmsg").textContent = msg;
+    // date gia' scaricate per la sorgente scelta
+    sel = $("gfs"); sel.innerHTML = ""; opt(sel, "", tr("none"));
+    list = INFO && INFO.data && INFO.data[src] ? INFO.data[src] : [];
+    for (i = 0; i < list.length; i++) opt(sel, list[i].ini + " " + (list[i].step || ""), list[i].ini + "  (+" + list[i].hours + " h" + (list[i].step ? ", " + list[i].step + " h" : "") + ")");
+  }
+  function browse(path) {
+    M360.ajax("GET", "api/ls?path=" + encodeURIComponent(path || "/"), null, function (code, o) {
+      var box = $("dirlist"), i, b;
+      if (code !== 200 || !o) { $("dirinfo").textContent = code === 403 ? tr("e_key") : tr("e_dir"); return; }
+      $("dir").value = o.path; box.innerHTML = ""; box.style.display = "flex";
+      if (o.parent) { b = el("button", "", "↑ " + tr("up")); b.type = "button"; b.setAttribute("data-p", o.parent); box.appendChild(b); }
+      for (i = 0; i < o.dirs.length; i++) { b = el("button", "", o.dirs[i]); b.type = "button"; b.setAttribute("data-p", (o.path === "/" ? "" : o.path) + "/" + o.dirs[i]); box.appendChild(b); }
+      if (!o.dirs.length) box.appendChild(el("span", "note", tr("nosub")));
+      $("dirinfo").textContent = M360.fill(tr("dirinfo"), o.files) + (o.ini.length ? tr("dirini") + o.ini.slice(0, 6).join(", ") : "");
+      if (o.ini.length === 1) $("ini").value = o.ini[0];        // una sola data nella cartella: e' quella della corsa
+    });
+  }
+  function loadDomains() {
+    M360.ajax("GET", "api/domains", null, function (code, o) {
+      var i, list = code === 200 && o ? o.domains : [], sel = $("dom"), want = sel.value || M360.get("m360_rundom", ""), before = sel.value, ready = 0, first = "";
+      sel.innerHTML = "";
+      // i domini non ancora compilati si vedono ma non si possono scegliere
+      for (i = 0; i < list.length; i++) {
+        opt(sel, list[i].name, list[i].name + (list[i].grid ? "  (" + list[i].grid + ")" : "") + (list[i].ready ? "" : "  –  " + tr("tobuild")));
+        if (list[i].ready) { ready++; if (!first) first = list[i].name; } else sel.lastChild.disabled = true;
+      }
+      if (!ready) { $("dominfo").textContent = code === 403 ? tr("e_key") : tr("nodomain"); $("launch").disabled = true; INFO = null; return; }
+      sel.value = first;
+      for (i = 0; i < list.length; i++) if (list[i].ready && list[i].name === want) sel.value = want;
+      if (!INFO || sel.value !== before) loadInfo();        // i campi gia' compilati non vengono toccati se il dominio e' lo stesso
+    });
+  }
+  function loadInfo() {
+    var n = $("dom").value;
+    M360.set("m360_rundom", n);
+    M360.ajax("GET", "api/runinfo?name=" + encodeURIComponent(n), null, function (code, o) {
+      var i, m, lab, inp, box = $("params"), d, sel, item, desc;
+      if (code !== 200 || !o) return;
+      INFO = o; d = o.domain;
+      $("dominfo").textContent = d.dir + "   " + (d.grid || "") + "   " + (d.decomposition || "") + "   " + (d.exe || "");
+      while (box.children.length > 1) box.removeChild(box.lastChild);
+      for (i = 0; i < o.run.length; i++) {
+        m = o.run[i];
+        // sotto ogni campo la descrizione presa dai commenti di moloch360.inp
+        desc = String(m.doc || "").split(" | ").join("; ") || tr("nodesc");
+        if (m.key === "hrun") { $("d_hrun").textContent = desc; continue; }
+        lab = el("label", "f"); lab.appendChild(el("span", "", m.key));
+        inp = el("input"); inp.type = "text"; inp.id = "p_" + m.key; inp.value = m.value; lab.appendChild(inp);
+        item = el("div"); item.appendChild(lab); item.appendChild(el("div", "pdesc", desc)); box.appendChild(item);
+      }
+      $("grib2").checked = !!o.formats.grib2; $("zarr").checked = !!o.formats.zarr;
+      if (!$("label").value || $("label").getAttribute("data-auto") === "1") { $("label").value = d.name; $("label").setAttribute("data-auto", "1"); }
+      $("fsum").textContent = M360.fill(tr("fsum"), o.fields.length);
+      box = $("fields"); box.innerHTML = "";
+      for (i = 0; i < o.fields.length; i++) box.appendChild(el("li", "", o.fields[i]));
+      sel = $("runs"); sel.innerHTML = ""; opt(sel, "", tr("newrun"));
+      for (i = 0; i < o.runs.length; i++) opt(sel, o.runs[i], o.runs[i]);
+      if (!$("dir").value) $("dir").value = o.init_data || "/";
+      srcNote(); $("launch").disabled = false;
+    });
+  }
+  function show(o) {
+    var st = o ? o.state : "none", t = $("jobs"), i, j, row, cls = {none: "", launching: "run", running: "run", done: "ok", failed: "bad"};
+    $("state").className = "badge " + (cls[st] || ""); $("state").textContent = tr("st_" + st);
+    t.innerHTML = "";
+    if (!o) { $("log").style.display = "none"; $("where").textContent = ""; $("tozarr").style.display = "none"; return; }
+    $("where").textContent = tr("inrun") + o.dir + tr("inlog") + o.logdir + (o.grib2 ? "   " + tr("grib2n") + o.grib2 : "");
+    if (o.jobs.length) { row = el("tr"); row.appendChild(el("th", "", tr("step"))); row.appendChild(el("th", "", tr("job"))); row.appendChild(el("th", "", tr("state"))); t.appendChild(row); }
+    for (i = 0; i < o.jobs.length; i++) {
+      j = o.jobs[i]; row = el("tr");
+      row.appendChild(el("td", "", j.step)); row.appendChild(el("td", "", j.id));
+      row.appendChild(el("td", "", j.state + (j.state === "failed" && j.tail ? ":  " + j.tail.split("\n").slice(-4).join(" / ") : ""))); t.appendChild(row);
+    }
+    $("log").style.display = o.log ? "block" : "none"; $("log").textContent = o.log; $("log").scrollTop = $("log").scrollHeight;
+    $("tozarr").style.display = o.zarr && o.zarr.length ? "inline-block" : "none";
+  }
+  function poll() {
+    var w = watching;
+    if (timer) window.clearTimeout(timer);
+    if (!w) return;
+    M360.ajax("GET", "api/runstatus?name=" + encodeURIComponent(w.split(" ")[0]) + "&ini=" + w.split(" ")[1], null, function (code, o) {
+      if (w !== watching) return;
+      if (code !== 200 || !o) { show(null); return; }
+      show(o);
+      if (o.state === "launching" || o.state === "running") timer = window.setTimeout(poll, 5000);
+    });
+  }
+  function launch(overwrite) {
+    var n = $("dom").value, i, run = {}, hours = parseInt($("hours").value, 10), req;
+    $("msg").textContent = "";
+    if (!/^[0-9]{10}$/.test(ini())) { $("msg").textContent = tr("e_date"); return; }
+    var step = parseInt($("step").value, 10);
+    if (!(hours >= step) || hours % step) { $("msg").textContent = tr("e_step"); return; }
+    if (!$("grib2").checked && !$("zarr").checked) { $("msg").textContent = tr("e_format"); return; }
+    for (i = 0; i < INFO.run.length; i++) if (INFO.run[i].key !== "hrun") run[INFO.run[i].key] = String($("p_" + INFO.run[i].key).value).replace(/\s+/g, "");
+    req = {name: n, ini: ini(), hours: hours, mode: mode(), source: $("source").value, step: step, dir: $("dir").value, label: $("label").value, run: run,
+           grib2: !!$("grib2").checked, zarr: !!$("zarr").checked, overwrite: !!overwrite};
+    $("launch").disabled = true;
+    M360.ajax("POST", "api/run", JSON.stringify(req), function (code, o) {
+      $("launch").disabled = false;
+      if (code === 200) { watching = n + " " + ini(); timer = window.setTimeout(poll, 1500); return; }
+      if (code === 409 && o && o.error === "exists") { if (window.confirm(tr("e_exists"))) launch(true); return; }
+      $("msg").textContent = code === 403 ? tr("e_key") : code === 409 ? tr(o && o.error === "nodomain" ? "nodomain" : "e_busy") :
+        o && o.error === "dir" ? tr("e_dir") : o && o.error === "nofiles" ? tr("e_nofiles") : o && (o.error === "step" || o.error === "source") ? tr("e_step") :
+        tr("e_bad") + (o ? o.error : "HTTP " + code);
+    });
+  }
+  $("dom").addEventListener("change", function () { $("label").setAttribute("data-auto", "1"); loadInfo(); watching = ""; show(null); });
+  $("label").addEventListener("change", function () { $("label").setAttribute("data-auto", "0"); });
+  $("source").addEventListener("change", srcNote); $("m_down").addEventListener("change", srcNote); $("m_local").addEventListener("change", srcNote);
+  $("gfs").addEventListener("change", function () {
+    var v = String($("gfs").value || "").split(" ");
+    if (v[0]) { $("ini").value = v[0]; if (v[1] === "1" || v[1] === "3" || v[1] === "6") $("step").value = v[1]; }
+  });
+  $("browse").addEventListener("click", function () { browse($("dir").value); });
+  $("dir").addEventListener("change", function () { browse($("dir").value); });
+  $("dirlist").addEventListener("click", function (ev) { var p = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-p"); if (p) browse(p); });
+  $("runs").addEventListener("change", function () {
+    var v = $("runs").value;
+    if (!v) { watching = ""; show(null); return; }
+    $("ini").value = v; watching = $("dom").value + " " + v; poll();
+  });
+  $("launch").addEventListener("click", function () { launch(false); });
+  $("tozarr").addEventListener("click", function () { if (window.parent && window.parent.M360SHOW) window.parent.M360SHOW("zarr", true); });
+  window.M360REFRESH = loadDomains;        // chiamata dalla pagina a tab quando si torna su questo tab
+  $("launch").disabled = true; show(null); srcNote(); loadDomains();
+})();
+</script>
+</body>
+</html>

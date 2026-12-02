@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moloch360</title>
+<link rel="stylesheet" href="common.css?v=2.0">
+<style>
+html,body{height:100%}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+nav button{border:1px solid transparent;background:none;border-radius:6px;padding:6px 14px;font-weight:600;color:var(--muted)}
+nav button.on{color:var(--accent);border-color:var(--accent);background:var(--bg)}
+#lang{width:auto}
+#nokey{display:none;margin:0;padding:8px 16px;background:var(--bg);color:var(--bad);border-bottom:1px solid var(--line);font-size:13px}
+iframe{flex:1;width:100%;border:0;display:none;background:var(--bg)}
+iframe.on{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>moloch360</h1>
+  <nav>
+    <button type="button" id="tab_setup" data-t="t_setup"></button>
+    <button type="button" id="tab_domain" data-t="t_domain"></button>
+    <button type="button" id="tab_run" data-t="t_run"></button>
+    <button type="button" id="tab_zarr" data-t="t_zarr"></button>
+  </nav>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option></select>
+</header>
+<p id="nokey" data-t="nokey"></p>
+<iframe id="fr_setup" title="Dirs and tools"></iframe>
+<iframe id="fr_domain" title="Domain"></iframe>
+<iframe id="fr_run" title="Run"></iframe>
+<iframe id="fr_zarr" title="Viewer"></iframe>
+<script src="common.js?v=2.0"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = M360.$, TABS = ["setup", "domain", "run", "zarr"], SRC = {setup: "setup.html", domain: "domain.html", run: "run.html", zarr: "/index.html"};
+  var T = {en: {t_setup: "1. Dirs & Tools", t_domain: "2. Domain", t_run: "3. Run", t_zarr: "4. Viewer",
+                nokey: "The address has no key: open the complete address printed by wizard.sh (it ends with ?key=...). Without the key the pages can be read but nothing can be saved or launched."},
+           fr: {t_setup: "1. Répertoires et outils", t_domain: "2. Domaine", t_run: "3. Prévision", t_zarr: "4. Visualiseur",
+                nokey: "L'adresse n'a pas de clé : ouvrir l'adresse complète affichée par wizard.sh (elle finit par ?key=...). Sans la clé on peut lire les pages mais rien enregistrer ni lancer."},
+           it: {t_setup: "1. Cartelle e strumenti", t_domain: "2. Dominio", t_run: "3. Corsa", t_zarr: "4. Visualizzatore",
+                nokey: "L'indirizzo non ha la chiave: aprire l'indirizzo completo stampato da wizard.sh (finisce con ?key=...). Senza la chiave le pagine si leggono ma non si può salvare né lanciare nulla."}};
+  function show(t) {
+    var i, f;
+    for (i = 0; i < TABS.length; i++) {
+      f = $("fr_" + TABS[i]);
+      if (TABS[i] === t && !f.getAttribute("src")) f.setAttribute("src", SRC[t]);      // a page is loaded the first time it is shown
+      f.className = TABS[i] === t ? "on" : ""; $("tab_" + TABS[i]).className = TABS[i] === t ? "on" : "";
+    }
+    // un tab gia' caricato aggiorna i suoi elenchi (domini creati o compilati nel frattempo in un altro tab)
+    try { f = $("fr_" + t).contentWindow; if (f && f.M360REFRESH) f.M360REFRESH(); } catch (e) {}
+    M360.set("m360_tab", t);
+  }
+  window.M360SHOW = function (t, reload) {      // used by the pages of the tabs to move to another tab
+    var f = $("fr_" + t);
+    if (reload && f.getAttribute("src")) f.setAttribute("src", SRC[t]);
+    show(t);
+  };
+  var i, start = M360.get("m360_tab", "setup");
+  $("lang").value = M360.lang();
+  M360.texts(T);
+  if (!M360.key()) M360.ajax("GET", "api/info", null, function (code) { if (code === 403) $("nokey").style.display = "block"; });
+  for (i = 0; i < TABS.length; i++) (function (t) { $("tab_" + t).addEventListener("click", function () { show(t); }); })(TABS[i]);
+  $("lang").addEventListener("change", function () {
+    var j, f;
+    M360.set("lang", $("lang").value); M360.texts(T);
+    for (j = 0; j < TABS.length; j++) { f = $("fr_" + TABS[j]); if (f.getAttribute("src")) f.setAttribute("src", SRC[TABS[j]]); }
+  });
+  show(TABS.indexOf(start) >= 0 ? start : "setup");
+})();
+</script>
+</body>
+</html>

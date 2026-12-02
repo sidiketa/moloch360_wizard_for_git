@@ -1,0 +1,9 @@
+# make.inc per gfortran + MPI (opzioni del Makefile_gfortran di ISAC; NON provato in moloch360)
+# -fallow-argument-mismatch serve da gfortran 10 in poi.
+FC          = gfortran
+FC_MPI      = mpif90
+FCFLAGS     = -Ofast -g -fallow-argument-mismatch -fbacktrace -march=native -funroll-loops -ffpe-summary=none -w -Doper
+FCFLAGS_PRE =
+FCFLAGS_MPI = -Dmpi -g -fallow-argument-mismatch -O2 -march=native -funroll-loops -w -ffpe-summary=none -finit-integer=0 -finit-local-zero -finit-real=zero -Doper
+LDLIBS_EXTRA =
+ECRAD_BUILD = ecrad_gfortran

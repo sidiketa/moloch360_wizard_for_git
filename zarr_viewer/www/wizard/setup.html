@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moloch360 - Dirs & Tools</title>
+<link rel="stylesheet" href="common.css?v=2.0">
+<style>
+td.k{font-weight:600;white-space:nowrap}
+td.v{width:46%}
+td.s{width:24%}
+.desc{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="card"><h2 data-t="s_conf"></h2>
+    <p class="note" id="intro" style="margin:0 0 10px"></p>
+    <table class="t" id="conf"></table>
+    <div class="btns" style="margin-top:12px">
+      <button type="button" class="main" id="save" data-t="save"></button>
+      <label class="chk"><input type="checkbox" id="mkdir" checked><span data-t="mkdir"></span></label>
+      <span class="msg" id="savemsg"></span>
+    </div>
+    <p class="note" id="file"></p>
+  </div>
+  <div class="card"><h2 data-t="s_build"></h2>
+    <table class="t">
+      <tr><td class="k">ecRad</td><td data-t="b_ecrad"></td><td class="s"><span class="badge" id="st_ecrad">–</span></td>
+          <td><button type="button" id="mk_ecrad" data-t="build"></button></td></tr>
+      <tr><td class="k" data-t="b_tools_k"></td><td>premoloch, postmoloch, convert_shf_to_grib2, read_grib2_write_metrogram</td><td class="s"><span class="badge" id="st_tools">–</span></td>
+          <td><button type="button" id="mk_tools" data-t="build"></button></td></tr>
+    </table>
+    <div class="btns" style="margin-top:12px"><button type="button" class="main" id="mk_all" data-t="build_all"></button><span class="msg" id="buildmsg"></span></div>
+    <p class="note" data-t="b_note"></p>
+    <pre class="log" id="log" style="display:none"></pre>
+    <div class="btns" style="margin-top:12px"><button type="button" id="next" data-t="next" style="display:none"></button></div>
+  </div>
+  <div class="card"><h2 data-t="s_tools"></h2>
+    <table class="t" id="tools"></table>
+    <p class="note" id="mods"></p>
+  </div>
+</main>
+<script src="common.js?v=2.0"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = M360.$, el = M360.el, KEYS = ["COMPILER", "ENV_SETUP", "ECCODES", "STATIC_DATA", "ECRAD_CLIM", "INIT_DATA", "DOMAIN_DIR", "RUN_DIR", "ZARR_WWW", "BUILD_DIR"];
+  var T = {
+    en: {s_conf: "Directories and compiler", s_build: "Build", s_tools: "Programs found on this system", save: "Check and save", mkdir: "create the directory of the initial data if it is missing",
+         intro_new: "Nothing is configured yet. The values below are what was found on this system: complete them (the data directories are yours to give), then press “Check and save”.",
+         intro_old: "Change a value and press “Check and save”: every value is checked again.",
+         b_ecrad: "radiation library (about 2 minutes)", b_tools_k: "Programs", build: "Build", build_all: "Build ecRad and the programs",
+         b_note: "The model itself is built for each domain, in the tab “Domain”. What is already built is not built again.",
+         ok: "OK", todo: "to do", running: "building…", failed: "FAILED", bad: "error", warn: "attention", next: "Go to the tab “Domain”",
+         saved: "Saved.", notsaved: "Not saved: ", nokey: "the key is missing or wrong (open the address printed by wizard.sh)", busy: "another job is running: wait for its end",
+         noconf: "save the configuration first", file: "File: ", mods: "Modules loaded where the wizard was started: ", nomods: "No module loaded where the wizard was started.",
+         notfound: "not found", inside: "empty = inside the package", fix: "correct the values marked with an error before building"},
+    fr: {s_conf: "Répertoires et compilateur", s_build: "Compilation", s_tools: "Programmes trouvés sur ce système", save: "Vérifier et enregistrer", mkdir: "créer le répertoire des données initiales s'il manque",
+         intro_new: "Rien n'est encore configuré. Les valeurs ci-dessous sont ce qui a été trouvé sur ce système : les compléter (les répertoires des données sont à indiquer), puis cliquer sur « Vérifier et enregistrer ».",
+         intro_old: "Changer une valeur et cliquer sur « Vérifier et enregistrer » : toutes les valeurs sont vérifiées de nouveau.",
+         b_ecrad: "bibliothèque de rayonnement (environ 2 minutes)", b_tools_k: "Programmes", build: "Compiler", build_all: "Compiler ecRad et les programmes",
+         b_note: "Le modèle lui-même est compilé pour chaque domaine, dans l'onglet « Domaine ». Ce qui est déjà compilé n'est pas recompilé.",
+         ok: "OK", todo: "à faire", running: "compilation…", failed: "ÉCHEC", bad: "erreur", warn: "attention", next: "Aller à l'onglet « Domaine »",
+         saved: "Enregistré.", notsaved: "Non enregistré : ", nokey: "la clé manque ou est fausse (ouvrir l'adresse affichée par wizard.sh)", busy: "un autre travail est en cours : attendre sa fin",
+         noconf: "enregistrer d'abord la configuration", file: "Fichier : ", mods: "Modules chargés là où l'assistant a été lancé : ", nomods: "Aucun module chargé là où l'assistant a été lancé.",
+         notfound: "introuvable", inside: "vide = dans le paquet", fix: "corriger les valeurs marquées en erreur avant de compiler"},
+    it: {s_conf: "Cartelle e compilatore", s_build: "Compilazione", s_tools: "Programmi trovati su questo sistema", save: "Controllare e salvare", mkdir: "creare la cartella dei dati iniziali se manca",
+         intro_new: "Non c'è ancora una configurazione. I valori qui sotto sono quelli trovati su questo sistema: completarli (le cartelle dei dati vanno indicate), poi premere “Controllare e salvare”.",
+         intro_old: "Cambiare un valore e premere “Controllare e salvare”: tutti i valori vengono controllati di nuovo.",
+         b_ecrad: "libreria di radiazione (circa 2 minuti)", b_tools_k: "Programmi", build: "Compilare", build_all: "Compilare ecRad e i programmi",
+         b_note: "Il modello vero e proprio viene compilato per ogni dominio, nel tab “Dominio”. Quello che è già compilato non viene ricompilato.",
+         ok: "OK", todo: "da fare", running: "compilazione…", failed: "FALLITA", bad: "errore", warn: "attenzione", next: "Andare al tab “Dominio”",
+         saved: "Salvato.", notsaved: "Non salvato: ", nokey: "la chiave manca o è sbagliata (aprire l'indirizzo stampato da wizard.sh)", busy: "un altro lavoro è in corso: aspettare che finisca",
+         noconf: "salvare prima la configurazione", file: "File: ", mods: "Moduli caricati dove è stato avviato il wizard: ", nomods: "Nessun modulo caricato dove è stato avviato il wizard.",
+         notfound: "non trovato", inside: "vuoto = dentro il pacchetto", fix: "correggere i valori segnati con errore prima di compilare"}
+  };
+  var tr = M360.texts(T), S = null, queue = [], timer = null;
+
+  function badge(node, level, text) { node.className = "badge" + (level ? " " + level : ""); node.textContent = text; }
+  function render() {
+    var t = $("conf"), i, k, row, td, inp, c, o, txt = S.texts || {}, v;
+    t.innerHTML = "";
+    for (i = 0; i < KEYS.length; i++) {
+      k = KEYS[i]; row = el("tr");
+      td = el("td", "k", k); row.appendChild(td);
+      td = el("td", "v");
+      v = S.values[k] || (S.proposal && S.proposal[k]) || "";
+      if (k === "COMPILER") {
+        inp = el("select"); o = el("option", "", "ifort"); o.value = "ifort"; inp.appendChild(o); o = el("option", "", "gfortran"); o.value = "gfortran"; inp.appendChild(o);
+        inp.value = v || "ifort";
+      } else { inp = el("input"); inp.type = "text"; inp.value = v; inp.spellcheck = false; }
+      inp.id = "v_" + k; td.appendChild(inp);
+      td.appendChild(el("div", "desc", txt["c_" + k] || "")); row.appendChild(td);
+      td = el("td", "s"); c = S.checks && S.checks[k];
+      if (c) {
+        td.appendChild(el("span", "badge " + c[0], c[0] === "ok" ? tr("ok") : tr(c[0])));
+        if (c[0] !== "ok") td.appendChild(el("div", "msg", M360.fill(txt[c[1]] || c[1], c[2])));
+        else if (c[2]) td.appendChild(el("div", "desc mono", c[2]));
+      } else td.appendChild(el("span", "badge", "–"));
+      row.appendChild(td); t.appendChild(row);
+    }
+    $("intro").textContent = tr(S.configured ? "intro_old" : "intro_new");
+    $("file").textContent = tr("file") + S.file;
+    t = $("tools"); t.innerHTML = "";
+    for (i = 0; i < S.tools.length; i++) {
+      o = S.tools[i]; row = el("tr");
+      row.appendChild(el("td", "k", o.name)); row.appendChild(el("td", "mono", o.path || tr("notfound")));
+      row.appendChild(el("td", "desc", (txt["p_" + o.name] || "") + (o.version ? " – " + o.version : ""))); t.appendChild(row);
+    }
+    $("mods").textContent = S.modules.length ? tr("mods") + S.modules.join(" ") : tr("nomods");
+    builds(S.build, S.task);
+  }
+  function builds(b, task) {
+    var names = ["ecrad", "tools"], i, n, run = task && task.status === "running", allok = b.ecrad && b.tools;
+    for (i = 0; i < names.length; i++) {
+      n = names[i];
+      if (run && task.name === n) badge($("st_" + n), "run", tr("running"));
+      else if (b[n]) badge($("st_" + n), "ok", tr("ok"));
+      else if (task && task.name === n && task.status === "failed") badge($("st_" + n), "bad", tr("failed"));
+      else badge($("st_" + n), "", tr("todo"));
+      $("mk_" + n).disabled = run || !S.configured;
+    }
+    $("mk_all").disabled = run || !S.configured || allok;
+    $("next").style.display = allok ? "inline-block" : "none";
+    if (task && (task.name === "ecrad" || task.name === "tools") && task.status !== "none" && (run || task.status === "failed")) {
+      $("log").style.display = "block"; $("log").textContent = task.log; $("log").scrollTop = $("log").scrollHeight;
+    } else if (!run) $("log").style.display = "none";
+  }
+  function load() {
+    M360.ajax("GET", "api/setup?lang=" + M360.lang(), null, function (code, o) {
+      if (code !== 200 || !o) { $("savemsg").textContent = code === 403 ? tr("nokey") : "HTTP " + code; return; }
+      S = o; render();
+      if (o.task.status === "running" && (o.task.name === "ecrad" || o.task.name === "tools")) poll();
+    });
+  }
+  function save() {
+    var v = {}, i;
+    for (i = 0; i < KEYS.length; i++) v[KEYS[i]] = String($("v_" + KEYS[i]).value || "").replace(/^\s+|\s+$/g, "");
+    $("save").disabled = true; $("savemsg").textContent = "…";
+    M360.ajax("POST", "api/setup", JSON.stringify({values: v, lang: M360.lang(), mkdir: !!$("mkdir").checked}), function (code, o) {
+      $("save").disabled = false;
+      if (code === 200 && o) { S = o; render(); $("savemsg").textContent = tr("saved"); return; }
+      $("savemsg").textContent = tr("notsaved") + (code === 403 ? tr("nokey") : (o && o.key ? o.key : "HTTP " + code));
+    });
+  }
+  function poll() {
+    if (timer) window.clearTimeout(timer);
+    M360.ajax("GET", "api/task", null, function (code, o) {
+      if (code !== 200 || !o) return;
+      S.build = o.build; S.task = o; builds(o.build, o);
+      if (o.status === "running") { timer = window.setTimeout(poll, 2500); return; }
+      if (o.status === "ok" && queue.length) startMake(queue.shift()); else queue = [];
+    });
+  }
+  function startMake(target) {
+    var bad = false, k;
+    for (k in S.checks) if (S.checks.hasOwnProperty(k) && S.checks[k][0] === "bad" && (k === "COMPILER" || k === "ENV_SETUP" || k === "ECCODES")) bad = true;
+    if (bad) { $("buildmsg").textContent = tr("fix"); queue = []; return; }
+    $("buildmsg").textContent = "";
+    M360.ajax("POST", "api/make", JSON.stringify({target: target}), function (code, o) {
+      if (code === 200) { timer = window.setTimeout(poll, 800); return; }
+      queue = [];
+      $("buildmsg").textContent = code === 403 ? tr("nokey") : code === 409 ? tr(o && o.error === "noconf" ? "noconf" : "busy") : "HTTP " + code;
+    });
+  }
+  $("save").addEventListener("click", save);
+  $("mk_ecrad").addEventListener("click", function () { queue = []; startMake("ecrad"); });
+  $("mk_tools").addEventListener("click", function () { queue = []; startMake("tools"); });
+  $("mk_all").addEventListener("click", function () {
+    queue = [];
+    if (!S.build.ecrad) { if (!S.build.tools) queue.push("tools"); startMake("ecrad"); } else startMake("tools");
+  });
+  $("next").addEventListener("click", function () { if (window.parent && window.parent.M360SHOW) window.parent.M360SHOW("domain"); });
+  window.M360REFRESH = function () { if (!S || !S.task || S.task.status !== "running") M360.ajax("GET", "api/task", null, function (code, o) { if (code === 200 && o && S) { S.build = o.build; S.task = o; builds(o.build, o); } }); };
+  load();
+})();
+</script>
+</body>
+</html>

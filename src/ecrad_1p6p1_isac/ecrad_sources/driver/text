@@ -1,0 +1,4 @@
+ecrad_driver.F90:52:  use easy_netcdf
+ecrad_driver_read_input.F90:37:    use easy_netcdf,              only : netcdf_file
+ecrad_ifs_driver.F90:65:  use easy_netcdf
+ecrad_ifs_driver_blocked.F90:66:  use easy_netcdf

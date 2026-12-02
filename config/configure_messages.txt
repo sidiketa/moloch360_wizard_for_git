@@ -1,0 +1,125 @@
+# Texts of the guided configuration (configure.sh and configure.py read this file).
+# One line per text:  key|English|Français|Italiano      %s = a value put in by the program.
+intro1|moloch360 - guided configuration. It writes %s|moloch360 - configuration guidée. Elle écrit %s|moloch360 - configurazione guidata. Scrive %s
+intro2|For each value: Enter accepts the proposal in [brackets]; type another value to change it; type - to leave it empty.|Pour chaque valeur : Entrée accepte la proposition entre [crochets] ; taper une autre valeur pour la changer ; taper - pour la laisser vide.|Per ogni valore: Invio accetta la proposta tra [parentesi]; scrivere un altro valore per cambiarla; scrivere - per lasciarla vuota.
+existing|A configuration already exists: its values are proposed. The present file will be kept as %s|Une configuration existe déjà : ses valeurs sont proposées. Le fichier actuel sera gardé sous le nom %s|Una configurazione esiste già: vengono proposti i suoi valori. Il file attuale sarà conservato come %s
+s_tools|1. Programs found on this system|1. Programmes trouvés sur ce système|1. Programmi trovati su questo sistema
+notfound|NOT FOUND|NON TROUVÉ|NON TROVATO
+p_make|make (build)|make (compilation)|make (compilazione)
+p_ifort|Intel Fortran compiler|compilateur Fortran Intel|compilatore Fortran Intel
+p_gfortran|GNU Fortran compiler|compilateur Fortran GNU|compilatore Fortran GNU
+p_mpif90|MPI compiler wrapper|compilateur MPI|compilatore MPI
+p_mpirun|MPI launcher|lanceur MPI|lanciatore MPI
+p_codes_info|ecCodes commands|commandes ecCodes|comandi ecCodes
+p_sbatch|Slurm (jobs of model, postprocessing, Zarr)|Slurm (jobs du modèle, post-traitement, Zarr)|Slurm (job di modello, postprocessing, Zarr)
+p_js|JavaScript shell used by the domain wizard|shell JavaScript utilisé par l'assistant de domaine|shell JavaScript usata dal wizard dei domini
+p_wgrib2|wgrib2 (GFS files from the AWS archive)|wgrib2 (fichiers GFS de l'archive AWS)|wgrib2 (file GFS dall'archivio AWS)
+p_curl|curl (GFS download)|curl (téléchargement des GFS)|curl (scarico dei GFS)
+p_python3|Python 3 (viewer, wizard server)|Python 3 (visualiseur, serveur de l'assistant)|Python 3 (visualizzatore, server del wizard)
+i_tools|A program that is missing here may still become available with a module (see ENV_SETUP below).|Un programme absent ici peut devenir disponible avec un module (voir ENV_SETUP ci-dessous).|Un programma che qui manca può diventare disponibile con un modulo (vedere ENV_SETUP più sotto).
+s_comp|2. Compiler|2. Compilateur|2. Compilatore
+i_comp|Compiler options are in config/make.inc.ifort and config/make.inc.gfortran (gfortran: not tested with moloch360).|Les options du compilateur sont dans config/make.inc.ifort et config/make.inc.gfortran (gfortran : non testé avec moloch360).|Le opzioni del compilatore sono in config/make.inc.ifort e config/make.inc.gfortran (gfortran: non provato con moloch360).
+q_comp|COMPILER (ifort or gfortran)|COMPILER (ifort ou gfortran)|COMPILER (ifort oppure gfortran)
+w_comp_bad|Answer ifort or gfortran.|Répondre ifort ou gfortran.|Rispondere ifort oppure gfortran.
+w_comp_missing|%s is not in the PATH now: give below the command that makes it available (ENV_SETUP).|%s n'est pas dans le PATH maintenant : donner ci-dessous la commande qui le rend disponible (ENV_SETUP).|%s non è nel PATH adesso: indicare qui sotto il comando che lo rende disponibile (ENV_SETUP).
+w_mpi_missing|mpif90 is not in the PATH now: ENV_SETUP must make it available.|mpif90 n'est pas dans le PATH maintenant : ENV_SETUP doit le rendre disponible.|mpif90 non è nel PATH adesso: deve renderlo disponibile ENV_SETUP.
+w_mpi_mismatch|Warning: mpif90 calls another compiler (%s). MPI must be built with the chosen compiler.|Attention : mpif90 appelle un autre compilateur (%s). MPI doit être compilé avec le compilateur choisi.|Attenzione: mpif90 chiama un altro compilatore (%s). MPI deve essere compilato con il compilatore scelto.
+s_env|3. Environment of compiler and MPI|3. Environnement du compilateur et de MPI|3. Ambiente del compilatore e di MPI
+i_env|Commands run before every build and every launch to make compiler and MPI available, for example: module load ... Leave empty if they are already in the PATH at login.|Commandes exécutées avant chaque compilation et chaque lancement pour rendre disponibles le compilateur et MPI, par exemple : module load ... Laisser vide s'ils sont déjà dans le PATH à la connexion.|Comandi eseguiti prima di ogni compilazione e di ogni lancio per rendere disponibili compilatore e MPI, per esempio: module load ... Lasciare vuoto se sono già nel PATH all'accesso.
+i_env_mod|Modules loaded now: %s|Modules chargés maintenant : %s|Moduli caricati adesso: %s
+i_env_nomod|No module is loaded now.|Aucun module n'est chargé maintenant.|Nessun modulo è caricato adesso.
+q_env|ENV_SETUP|ENV_SETUP|ENV_SETUP
+w_quote|The value must not contain double quotes.|La valeur ne doit pas contenir de guillemets doubles.|Il valore non deve contenere virgolette doppie.
+s_ecc|4. ecCodes|4. ecCodes|4. ecCodes
+i_ecc|Directory of ecCodes built with the same Fortran compiler (it holds bin, include, lib).|Répertoire d'ecCodes compilé avec le même compilateur Fortran (il contient bin, include, lib).|Cartella di ecCodes compilato con lo stesso compilatore Fortran (contiene bin, include, lib).
+i_ecc_found|Installation found: %s|Installation trouvée : %s|Installazione trovata: %s
+i_ecc_none|No ecCodes installation found: write its directory.|Aucune installation d'ecCodes trouvée : écrire son répertoire.|Nessuna installazione di ecCodes trovata: scrivere la sua cartella.
+q_ecc|ECCODES|ECCODES|ECCODES
+w_ecc_bad|Warning: %s does not hold include/eccodes.mod and lib/libeccodes_f90: the build will fail until this is fixed.|Attention : %s ne contient pas include/eccodes.mod et lib/libeccodes_f90 : la compilation échouera tant que ce n'est pas corrigé.|Attenzione: %s non contiene include/eccodes.mod e lib/libeccodes_f90: la compilazione fallirà finché non si corregge.
+w_ecc_comp|Warning: this ecCodes was built with %s, not with %s: it must be rebuilt with the chosen compiler.|Attention : cet ecCodes a été compilé avec %s, pas avec %s : il faut le recompiler avec le compilateur choisi.|Attenzione: questo ecCodes è stato compilato con %s, non con %s: va ricompilato con il compilatore scelto.
+i_ecc_lib64|Its libraries are in lib64: ECCODES_LIB is written in the configuration.|Ses bibliothèques sont dans lib64 : ECCODES_LIB est écrit dans la configuration.|Le sue librerie sono in lib64: nella configurazione viene scritto ECCODES_LIB.
+s_data|5. Data directories (to be given by you: nothing is proposed)|5. Répertoires des données (à indiquer vous-même : rien n'est proposé)|5. Cartelle dei dati (da indicare: non viene proposto nulla)
+i_static|Global static data for premoloch (orography, soil, vegetation).|Données statiques globales pour premoloch (orographie, sol, végétation).|Dati statici globali per premoloch (orografia, suolo, vegetazione).
+q_static|STATIC_DATA|STATIC_DATA|STATIC_DATA
+i_clim|Directory of the two ecRad climatologies (aerosol, greenhouse gases); empty = same directory as the static data.|Répertoire des deux climatologies d'ecRad (aérosols, gaz à effet de serre) ; vide = même répertoire que les données statiques.|Cartella delle due climatologie di ecRad (aerosol, gas serra); vuoto = stessa cartella dei dati statici.
+q_clim|ECRAD_CLIM|ECRAD_CLIM|ECRAD_CLIM
+i_init|Initial data: the GFS files will go in INIT_DATA/GFS/YYYYMMDDHH; you must be able to write there.|Données initiales : les GFS iront dans INIT_DATA/GFS/YYYYMMDDHH ; il faut pouvoir y écrire.|Dati iniziali: i GFS andranno in INIT_DATA/GFS/YYYYMMDDHH; bisogna poterci scrivere.
+q_init|INIT_DATA|INIT_DATA|INIT_DATA
+w_nodir|Warning: %s does not exist.|Attention : %s n'existe pas.|Attenzione: %s non esiste.
+w_nofile|Warning: %s not found in %s|Attention : %s introuvable dans %s|Attenzione: %s non trovato in %s
+q_mkdir|Create it now? (y/n)|Le créer maintenant ? (o/n)|Crearla adesso? (s/n)
+w_mkdir|It could not be created.|Impossible de le créer.|Non è stato possibile crearla.
+w_space|Paths must not contain spaces.|Les chemins ne doivent pas contenir d'espaces.|I percorsi non devono contenere spazi.
+w_abs|Give an absolute path (starting with /).|Donner un chemin absolu (commençant par /).|Indicare un percorso assoluto (che comincia con /).
+w_empty|%s is empty: write it in the configuration file before using the model.|%s est vide : l'écrire dans le fichier de configuration avant d'utiliser le modèle.|%s è vuoto: scriverlo nel file di configurazione prima di usare il modello.
+s_dirs|6. Working directories|6. Répertoires de travail|6. Cartelle di lavoro
+i_dirs|Domains, runs, Zarr stores and builds stay inside the package (domain/, run/, zarr_viewer/www, build/) unless you give other directories. They can be large: runs and Zarr stores take gigabytes.|Domaines, simulations, archives Zarr et compilations restent dans le paquet (domain/, run/, zarr_viewer/www, build/) sauf si vous indiquez d'autres répertoires. Ils peuvent être volumineux : simulations et archives Zarr occupent des gigaoctets.|Domini, corse, archivi Zarr e compilazioni restano dentro il pacchetto (domain/, run/, zarr_viewer/www, build/) se non si indicano altre cartelle. Possono essere grandi: corse e archivi Zarr occupano gigabyte.
+q_dirs|Keep them all inside the package? (y/n)|Les garder tous dans le paquet ? (o/n)|Tenerle tutte dentro il pacchetto? (s/n)
+i_inside|empty = inside the package|vide = dans le paquet|vuoto = dentro il pacchetto
+s_sum|7. Summary|7. Résumé|7. Riepilogo
+q_write|Write %s ? (y/n)|Écrire %s ? (o/n)|Scrivere %s ? (s/n)
+aborted|Nothing has been written.|Rien n'a été écrit.|Non è stato scritto nulla.
+written|Written: %s|Écrit : %s|Scritto: %s
+next|Next steps, from the directory of the package:|Étapes suivantes, depuis le répertoire du paquet :|Passi successivi, dalla cartella del pacchetto:
+next_doc|The whole procedure is in %s|Toute la procédure est dans %s|Tutta la procedura è in %s
+c_head1|moloch360 - general configuration, written by configure.sh / configure.py on %s|moloch360 - configuration générale, écrite par configure.sh / configure.py le %s|moloch360 - configurazione generale, scritta da configure.sh / configure.py il %s
+c_head2|It holds for all the scripts and for the Makefile. To change it, run the configuration again or edit this file.|Elle vaut pour tous les scripts et pour le Makefile. Pour la changer, relancer la configuration ou modifier ce fichier.|Vale per tutti gli script e per il Makefile. Per cambiarla, rilanciare la configurazione o modificare questo file.
+c_head3|Syntax: KEY=value, no spaces around "=" and no comment on the same line.|Syntaxe : CLÉ=valeur, sans espaces autour de "=" et sans commentaire sur la même ligne.|Sintassi: CHIAVE=valore, senza spazi attorno a "=" e senza commenti sulla stessa riga.
+c_head4|A value with spaces goes between double quotes. Paths without spaces.|Une valeur avec des espaces se met entre guillemets doubles. Chemins sans espaces.|Un valore con spazi va tra virgolette doppie. Percorsi senza spazi.
+yes|y|o|s
+c_COMPILER|Compiler: ifort or gfortran (options in config/make.inc.ifort and config/make.inc.gfortran)|Compilateur : ifort ou gfortran (options dans config/make.inc.ifort et config/make.inc.gfortran)|Compilatore: ifort oppure gfortran (opzioni in config/make.inc.ifort e config/make.inc.gfortran)
+c_ENV_SETUP|Commands that set up compiler and MPI (empty if they are already in the PATH)|Commandes qui préparent le compilateur et MPI (vide s'ils sont déjà dans le PATH)|Comandi che preparano compilatore e MPI (vuoto se sono già nel PATH)
+c_ECCODES|ecCodes built with the same compiler (holds bin/, include/, lib/, share/)|ecCodes compilé avec le même compilateur (contient bin/, include/, lib/, share/)|ecCodes compilato con lo stesso compilatore (contiene bin/, include/, lib/, share/)
+c_ECCODES_LIB|Directory of the ecCodes libraries, when it is not ECCODES/lib|Répertoire des bibliothèques d'ecCodes, quand ce n'est pas ECCODES/lib|Cartella delle librerie di ecCodes, quando non è ECCODES/lib
+c_STATIC_DATA|Global static data for premoloch (orography, soil, vegetation)|Données statiques globales pour premoloch (orographie, sol, végétation)|Dati statici globali per premoloch (orografia, suolo, vegetazione)
+c_ECRAD_CLIM|ecRad climatologies (empty = same directory as the static data)|Climatologies pour ecRad (vide = même répertoire que les données statiques)|Climatologie per ecRad (vuoto = stessa cartella dei dati statici)
+c_INIT_DATA|Initial data: the GFS files go in INIT_DATA/GFS/YYYYMMDDHH|Données initiales : les GFS vont dans INIT_DATA/GFS/YYYYMMDDHH|Dati iniziali: i GFS vanno in INIT_DATA/GFS/YYYYMMDDHH
+c_dirs|The following directories, when left empty, are inside the package.|Les répertoires suivants, laissés vides, sont dans le paquet.|Le cartelle seguenti, se lasciate vuote, stanno dentro il pacchetto.
+c_DOMAIN_DIR|Domains (empty = domain/)|Domaines (vide = domain/)|Domini (vuoto = domain/)
+c_RUN_DIR|Runs (empty = run/)|Simulations (vide = run/)|Corse (vuoto = run/)
+c_ZARR_WWW|Directory served by the viewer, where the Zarr stores are written (empty = zarr_viewer/www)|Répertoire servi par le visualiseur, où s'écrivent les archives Zarr (vide = zarr_viewer/www)|Cartella servita dal visualizzatore, dove si scrivono gli Zarr (vuoto = zarr_viewer/www)
+c_BUILD_DIR|Builds: libraries, objects, executables (empty = build/)|Compilations : bibliothèques, objets, exécutables (vide = build/)|Compilazioni: librerie, oggetti, eseguibili (vuoto = build/)
+# --- install.sh / install.py: guided build ---
+b_intro|moloch360 - guided installation: configuration, build of ecRad and of the programs, creation of a test domain.|moloch360 - installation guidée : configuration, compilation d'ecRad et des programmes, création d'un domaine de test.|moloch360 - installazione guidata: configurazione, compilazione di ecRad e dei programmi, creazione di un dominio di prova.
+b_s_conf|Step 1. Configuration|Étape 1. Configuration|Passo 1. Configurazione
+b_conf_none|There is no configuration yet: the guided configuration starts now.|Il n'y a pas encore de configuration : la configuration guidée démarre maintenant.|Non c'è ancora una configurazione: parte ora la configurazione guidata.
+b_conf_ok|Configuration found: %s|Configuration trouvée : %s|Configurazione trovata: %s
+q_reconf|Go through the configuration again? (y/n)|Refaire la configuration ? (o/n)|Rifare la configurazione? (s/n)
+b_conf_fail|The configuration was not written: nothing can be built.|La configuration n'a pas été écrite : rien ne peut être compilé.|La configurazione non è stata scritta: non si può compilare.
+b_s_ecrad|Step 2. ecRad (radiation library)|Étape 2. ecRad (bibliothèque de rayonnement)|Passo 2. ecRad (libreria di radiazione)
+b_s_tools|Step 3. Programs: premoloch, postmoloch, convert_shf_to_grib2, read_grib2_write_metrogram|Étape 3. Programmes : premoloch, postmoloch, convert_shf_to_grib2, read_grib2_write_metrogram|Passo 3. Programmi: premoloch, postmoloch, convert_shf_to_grib2, read_grib2_write_metrogram
+b_already|Already built: %s|Déjà compilé : %s|Già compilato: %s
+b_running|Building (%s); it takes a few minutes. Log: %s|Compilation en cours (%s) ; cela prend quelques minutes. Journal : %s|Compilazione in corso (%s); servono alcuni minuti. Registro: %s
+b_done|Done in %s s.|Terminé en %s s.|Fatto in %s s.
+b_failed|The build FAILED. Last lines of the log %s|La compilation A ÉCHOUÉ. Dernières lignes du journal %s|La compilazione è FALLITA. Ultime righe del registro %s
+b_hint|Most often the cause is in the configuration: compiler or MPI not available (ENV_SETUP), or ecCodes built with another compiler. Correct config/moloch360.conf (or run the configuration again) and start this script again: what is already built is not built again.|Le plus souvent la cause est dans la configuration : compilateur ou MPI non disponibles (ENV_SETUP), ou ecCodes compilé avec un autre compilateur. Corriger config/moloch360.conf (ou refaire la configuration) et relancer ce script : ce qui est déjà compilé n'est pas recompilé.|Di solito la causa è nella configurazione: compilatore o MPI non disponibili (ENV_SETUP), oppure ecCodes compilato con un altro compilatore. Correggere config/moloch360.conf (o rifare la configurazione) e rilanciare questo script: quello che è già compilato non viene ricompilato.
+b_s_dom|Step 4. Test domain|Étape 4. Domaine de test|Passo 4. Dominio di prova
+b_dom_i|The model is built for one grid and one number of MPI processes: this is done when a domain is created. A test domain is proposed: 4 km over the Sahel (Niger and Burkina Faso).|Le modèle est compilé pour une grille et un nombre de processus MPI : cela se fait à la création d'un domaine. Un domaine de test est proposé : 4 km sur le Sahel (Niger et Burkina Faso).|Il modello viene compilato per una griglia e un numero di processi MPI: lo si fa quando si crea un dominio. Viene proposto un dominio di prova: 4 km sul Sahel (Niger e Burkina Faso).
+b_dom_slurm|Slurm partitions found (name, nodes, cores per node): %s|Partitions Slurm trouvées (nom, nœuds, cœurs par nœud) : %s|Partizioni Slurm trovate (nome, nodi, core per nodo): %s
+b_dom_noslurm|Slurm not found: the domain can be created, but the model is launched with Slurm jobs.|Slurm introuvable : le domaine peut être créé, mais le modèle est lancé avec des jobs Slurm.|Slurm non trovato: il dominio si può creare, ma il modello viene lanciato con job Slurm.
+b_dom_nojs|The JavaScript shell "js" is missing: it is needed to create a domain (make_domain.sh). Install it (SpiderMonkey, package "js" or "mozjs"), then run this script again. The programs are built.|Le shell JavaScript « js » manque : il est nécessaire pour créer un domaine (make_domain.sh). L'installer (SpiderMonkey, paquet « js » ou « mozjs »), puis relancer ce script. Les programmes sont compilés.|Manca la shell JavaScript "js": serve per creare un dominio (make_domain.sh). Installarla (SpiderMonkey, pacchetto "js" o "mozjs"), poi rilanciare questo script. I programmi sono compilati.
+b_dom_vals|Values of the domain:|Valeurs du domaine :|Valori del dominio:
+q_dom|1 = create this domain   2 = change the values   3 = no domain now|1 = créer ce domaine   2 = changer les valeurs   3 = pas de domaine maintenant|1 = creare questo dominio   2 = cambiare i valori   3 = nessun dominio adesso
+d_name|name of the domain (letters, digits, _ . -)|nom du domaine (lettres, chiffres, _ . -)|nome del dominio (lettere, cifre, _ . -)
+d_clon|longitude of the centre (degrees)|longitude du centre (degrés)|longitudine del centro (gradi)
+d_clat|latitude of the centre (degrees)|latitude du centre (degrés)|latitudine del centro (gradi)
+d_dlat|grid step in latitude (degrees; 0.036 is about 4 km)|pas de grille en latitude (degrés ; 0.036 vaut environ 4 km)|passo di griglia in latitudine (gradi; 0.036 sono circa 4 km)
+d_nlon|points west-east|points ouest-est|punti ovest-est
+d_nlat|points south-north|points sud-nord|punti sud-nord
+d_nlev|levels|niveaux|livelli
+d_nodes|nodes|nœuds|nodi
+d_cpn|cores per node|cœurs par nœud|core per nodo
+d_tasks|MPI processes|processus MPI|processi MPI
+d_partition|Slurm partition|partition Slurm|partizione Slurm
+w_num|Give a number.|Donner un nombre.|Indicare un numero.
+w_name|Invalid name.|Nom non valide.|Nome non valido.
+b_dom_adj|The numbers of points are adjusted so that the grid divides exactly among the processes.|Les nombres de points sont ajustés pour que la grille se divise exactement entre les processus.|I numeri di punti vengono aggiustati in modo che la griglia si divida esattamente tra i processi.
+b_dom_run|Creating the domain (the model is built: a few minutes) ...|Création du domaine (le modèle est compilé : quelques minutes) ...|Creazione del dominio (viene compilato il modello: alcuni minuti) ...
+b_dom_fail|The creation of the domain FAILED: see the messages above and %s|La création du domaine A ÉCHOUÉ : voir les messages ci-dessus et %s|La creazione del dominio è FALLITA: vedere i messaggi qui sopra e %s
+b_dom_skip|No domain created. To create one later: script/make_domain.sh NAME key=value ...  (or the web page of the wizard).|Aucun domaine créé. Pour en créer un plus tard : script/make_domain.sh NOM clé=valeur ...  (ou la page web de l'assistant).|Nessun dominio creato. Per crearne uno più tardi: script/make_domain.sh NOME chiave=valore ...  (oppure la pagina web del wizard).
+b_end|Installation finished.|Installation terminée.|Installazione finita.
+b_end_bin|Programs: %s|Programmes : %s|Programmi: %s
+b_end_dom|Domain: %s  (config/ input files, bin/ executables, scripts/ launch, log/)|Domaine : %s  (config/ fichiers d'entrée, bin/ exécutables, scripts/ lancement, log/)|Dominio: %s  (config/ file di input, bin/ eseguibili, scripts/ lancio, log/)
+b_end_run|To launch a 6-hour test forecast (date and hour of a GFS analysis of the last days):|Pour lancer une prévision de test de 6 heures (date et heure d'une analyse GFS des derniers jours) :|Per lanciare una previsione di prova di 6 ore (data e ora di un'analisi GFS degli ultimi giorni):
+k_env_fail|ENV_SETUP fails: check the command.|ENV_SETUP échoue : vérifier la commande.|ENV_SETUP fallisce: controllare il comando.
+k_nowrite|Cannot write in %s|Impossible d'écrire dans %s|Non si può scrivere in %s

@@ -1,0 +1,144 @@
+! moloch360.inp
+!
+! EN  Single input file of premoloch and of the MOLOCH model (example: slapis_4km domain).
+!       &PARAM_DIMENSIONS   read by script/gen_dimensions.sh, which generates dimensions.inc before the build
+!       &PARAM_PREMOLOCH    read by premoloch
+!       &MODEL              read by moloch
+!     The grid is written once only, in &PARAM_PREMOLOCH: NLON, NLAT, NLEV and the number of values
+!     of SOIL_LEV0 before -9999. become gnlon, gnlat, nlev and nlevg of dimensions.inc.
+!     If the grid or NPROCSX/NPROCSY change, the model must be built again:  make model INP=this_file
+!
+! FR  Fichier d'entree unique de premoloch et du modele MOLOCH (exemple : domaine slapis_4km).
+!       &PARAM_DIMENSIONS   lu par script/gen_dimensions.sh, qui genere dimensions.inc avant la compilation
+!       &PARAM_PREMOLOCH    lu par premoloch
+!       &MODEL              lu par moloch
+!     La grille s'ecrit une seule fois, dans &PARAM_PREMOLOCH : NLON, NLAT, NLEV et le nombre de valeurs
+!     de SOIL_LEV0 avant -9999. deviennent gnlon, gnlat, nlev et nlevg de dimensions.inc.
+!     Si la grille ou NPROCSX/NPROCSY changent, le modele doit etre recompile :  make model INP=ce_fichier
+!
+! IT  Unico file di input di premoloch e del modello MOLOCH (esempio: dominio slapis_4km).
+!       &PARAM_DIMENSIONS   letto da script/gen_dimensions.sh, che genera dimensions.inc prima di compilare
+!       &PARAM_PREMOLOCH    letto da premoloch
+!       &MODEL              letto da moloch
+!     La griglia si scrive una volta sola, in &PARAM_PREMOLOCH: NLON, NLAT, NLEV e il numero di valori
+!     di SOIL_LEV0 prima di -9999. diventano gnlon, gnlat, nlev e nlevg di dimensions.inc.
+!     Se cambiano la griglia o NPROCSX/NPROCSY il modello va ricompilato:  make model INP=questo_file
+
+! EN  NPROCSX, NPROCSY: MPI tasks in longitude and in latitude (NPROCSX*NPROCSY in total).
+!     (NLON-2) must be a multiple of NPROCSX and (NLAT-2) a multiple of NPROCSY.
+! FR  NPROCSX, NPROCSY : processus MPI en longitude et en latitude (au total NPROCSX*NPROCSY).
+!     (NLON-2) doit etre un multiple de NPROCSX et (NLAT-2) un multiple de NPROCSY.
+! IT  NPROCSX, NPROCSY: processi MPI in longitudine e in latitudine (in totale NPROCSX*NPROCSY).
+!     (NLON-2) deve essere multiplo di NPROCSX e (NLAT-2) multiplo di NPROCSY.
+&PARAM_DIMENSIONS
+ NPROCSX=14, NPROCSY=12
+&END
+
+&PARAM_PREMOLOCH
+ INPUT_FORMAT="GRIB2", INPUT_FILE_STD=2,
+ NLON=646, NLAT=458, NLEV=60,
+ DLON=0.0375, DLAT=0.036,
+ X0=0.0, Y0=0.0,
+ ALON0=-7.2007, ALAT0=7.82, A0=0.5, B0=0.5,
+ SOIL_LEV0=0.05, 0.13, 0.32, 0.69, 1.30, 2.21, 3.48, 5.17, 7.34, 10.05, 13.36, 17.33, 22.02,
+ -9999., -9999., -9999., -9999., -9999., -9999., -9999.,
+ INST_START=1, INST_STOP=1,
+ NLEV_ATM_INP_MAX=200, NLEV_SOIL_INP_MAX=20
+&END
+
+! ------  MODEL GRID PARAMETERS ------
+
+! NLON, NLAT, NLEV: dimensions of the Moloch grid
+! NLEVG: number of Moloch soil levels
+! DLON, DLAT: Moloch grid resolution in degrees
+! X0, Y0: geographical coordinates in deg of the centre of rotation (point "T" of the Arakawa grid)
+! For non rotated grid, define X0=Y0=0.
+! If X0<-180 or X0>360 or Y0<-90 or Y0>90, then X0 and Y0 are redefined equal to input values.
+! ALON0, ALAT0: rotated coord. in deg of the SW corner (point "V") of the model grid.
+! B0: stretching parameter (0.2 > B0 <=1), defining the Moloch hybrid vertical coordinate:
+! reducing B0 from 1. decreases the height of the lowest model level above the surface.
+! In case of non rotated grid, ALON0, ALAT0 must define the true coordinates of the SW corner
+! and DLON should be set to DLAT/COS(ALAT0) where ALAT0 is a mean latitude of the model grid.
+! SLT(10): thickness of soil layers (m).
+! If any SLT(:)<0., then NLEVG and SLT() are redefined equal to input values.
+
+! ------  PROCEDURE EXECUTION PARAMETERS ------
+
+! INST_START: progressive number of the first instant in input data
+! that will be used as initial condition for Moloch.
+! INST_START is equal 1 usually, it may be grater then 1 in the case of mhfb or mhfm input data
+! with input_file_std equl 1 (see below).
+! INST_STOP: progressive number of the last instant in input data.
+! that will be used as last lateral boundary condition for Moloch.
+! Note: in the case of launching premoloch for single input data file (operative mode)
+! recommend to use INST_START=1 and INST_STOP=1for the fist input data file
+! when all surface parameters must be defined,
+! and to use INST_START=1 and INST_STOP=1for other input data file
+! when no surface parameters must be defined.
+
+!------  PARAMETERS OF THE INPUT DATA GRID  ----------
+
+!INPUT_FORMAT:      'grib2' for NOAA-GFS, ECMWF-IFS, COSMO input data;
+!                   'mhfb' for Bolam or Globo (CNR-ISAC) models input data;
+!                   'mhfm' for Moloch (CNR-ISAC) modelsinput data.
+!INPUT_FILE_STD:    used for INPUT_FORMAT='mhfb' or INPUT_FORMAT='mhfm', denotes type of the input data:
+!                   1 - united file (all instants in the same file),
+!                   2 - separated files (one file for each instant).
+!
+!                   If INPUT_FORMAT equal 'grib2', then input files must be named: grib_001, grib_002, grib_003, ...
+!                   If INPUT_FORMAT equal 'mhfb' and INPUT_FILE_STD equal 1, then
+!                   the input file must be named mhfb.
+!                   If INPUT_FORMAT equal 'mhfb' and INPUT_FILE_STD equal 2, then
+!                   input files must be named mhfb_001, mhfb_002, mhfb_003,...
+!                   If INPUT_FORMAT equal 'mhfm' and INPUT_FILE_STD equal 1, then
+!                   the input file must be named mhfm.
+!                   If INPUT_FORMAT equal 'mhfm' and INPUT_FILE_STD equal 2, then
+!                   input files must be named mhfm_001, mhfm_002, mhfm_003,...
+!
+!NLEV_ATM_INP_MAX:  Max. possible number of atmospheric levels of the input data.
+!NLEV_SOIL_INP_MAX: Max. possible number of soil levels of the input data.
+
+&model
+dtstep = 60., nadv = 3, nsound = 6,
+nbl = 8, nradm = 2, nconvtype=2,
+hrun = 36., hist = 1., hist_full_res = -24, mswshf =  60., hbound = 3., hdiag = 1.,
+mhfr=1,
+srad = 450., mslfilter = 5., htop = 0.92,
+nlmic2=.false., nlana=.true.,
+nlradar=.false., nltwice=.false., nlhdiff=.false., nlclimate=.false., nlrst=.false.,
+hrst= 240., hback=-0.1, hspray=-0.50, nxspray= 70, nyspray= 70, nzspray=45, xsorg=15.200, ysorg=37.24 ! Sicilia
+&end
+
+! dtstep    integration time step (in seconds)
+! nadv      number of advection steps in dtstep sec.
+! nsound    number of steps for sound waves
+! nbl       no. of lateral boundary lines
+! nradm     radiation scheme flag: 0 - no radiation,
+!                                  1 - Geleyn only every srad seconds
+!                                  2 - Geleyn and ECMWF combined
+! nconvtype convective scheme flag: 0 - no convective scheme
+!                                   1 - Kain-Fritsch scheme
+!                                   2 - Tiedtke scheme
+!                                   3 - both alternated
+! hrun      forecast duration in hours
+! hist      interval (in hours) between two writings of model output (mhf)
+! hist_full_res   interval (in hours) between two writings of model output (mhf) in full horizontal resolution
+! hbound    interval (in hours) between two boundary conditions
+! hdiag     interval (in hours) between two model diagnostics printouts
+! srad      interval (in seconds) between two calls of radiation parameterization
+! mswshf    interval (in minutes) between two writings of surface fields (shf)
+! mslfilter period (in minutes) of filtering of turbulent coefficient of the surface layer exchanging
+! htop      fraction of vertical column where microphys. and turbul. are active (<= 1.)
+! nlmic2    if true, 2-moment microphysics
+! nlbfix    if true, fixed boundary conditions
+! nlana     if true, saves initial condition in output (mhf)
+! nltwice   it true, double computation of vertical advection per timestep
+! nlhdiff   if true, computes horizontal turbulent diffusion
+! nlord     if true, orographic drag (block+GW)
+! nlradar   if true, simulation of radar reflectivity
+! nlclimate if true, very long run options are active (name of input/putput files)
+! nlrst,    if true, restart input files be read at the run initial
+! mhfr      1: full mhf resolution; 2: half mhf resolution
+! hrst      interval (in hours) between two restart files writting
+! hback     interval (in hours) between two outputs of trajectory file (if negative, file is not written)
+! hspray    interval (in hours) between two outputs of SPRAY file (if negative, file is not written)
